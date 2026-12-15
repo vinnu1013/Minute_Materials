@@ -1,0 +1,20 @@
+{
+  "storeName": "Minute Materials",
+  "helplineNumber": "8332869926",
+  "whatsappNumber": "8332869926",
+  "minOrderFreeDelivery": 499,
+  "deliveryFeeExpress": 15,
+  "deliveryFeeStandard": 5,
+  "platformFee": 7,
+  "handlingFee": 0,
+  "gstPercentage": 0,
+  "upiId": "mr.vinnu10@okicici",
+  "accountHolderName": "THappetla Vinay Kumar",
+  "activeDeliveryNotice": "🚚 FREE Express Delivery on Orders ₹499+ | Minute Materials LB Nagar & Vanasthalipuram | Call/WhatsApp: 8332869926",
+  "adminPin": "9059236500",
+  "depotLat": 17.343629,
+  "depotLng": 78.554161,
+  "depotAddress": "Minute Materials Express Hub",
+  "allMaterialsProductIds": [],
+  "allMaterialsMode": "required_first"
+}

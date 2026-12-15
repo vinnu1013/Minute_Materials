@@ -1,0 +1,150 @@
+Category,Category Score,Status,Check,Detail,Priority
+Structured Data & Schema,71,pass,JSON-LD blocks found: 2,,
+Structured Data & Schema,71,pass,"Schema types: WebSite, HardwareStore, HomeGoodsStore, Organization, ItemList",,
+Structured Data & Schema,71,pass,GEO-critical schema types present (3),"Organization, WebSite, ItemList",
+Structured Data & Schema,71,pass,Schema structure validated,All detected types have required properties,
+Structured Data & Schema,71,warn,Schema completeness: 43 recommendation(s),Several recommended properties are missing,Medium
+Structured Data & Schema,71,pass,Rich nested schema (depth: 3),Nested entities improve LLM understanding of relationships,
+Structured Data & Schema,71,info,No Speakable schema,Consider adding speakable property for voice/LLM readiness,
+Structured Data & Schema,71,info,No sameAs links in schema,"Add sameAs with Wikipedia, Wikidata, social profiles for entity clarity",
+Structured Data & Schema,71,info,RDFa markup detected,JSON-LD is preferred for LLM consumption,
+Semantic HTML,73,pass,Single H1 tag found,"""Plumbing, Electrical, Fans & Lights Express Store""",
+Semantic HTML,73,warn,Heading hierarchy has skipped levels,Don't jump from H2 to H4 - maintain logical nesting,Medium
+Semantic HTML,73,pass,Rich semantic HTML (5 tag types),": 1, : 1, : 1, : 1, : 1",
+Semantic HTML,73,pass,Single  element found,Agents can identify primary content area,
+Semantic HTML,73,info,No  elements,Use  for publish/update dates,
+Semantic HTML,73,fail,Text-to-HTML ratio: 4%,Very low - content may be JS-rendered or buried in markup,High
+Semantic HTML,73,pass,Word count: 1448,Sufficient content depth for LLM extraction,
+Semantic HTML,73,pass,Reading level: accessible (Flesch: 71),Content is easy enough for broad audience and LLM summarization,
+Accessibility for Agents,84,pass,"Language declared: ""en-IN""",Agents know what language to expect,
+Accessibility for Agents,84,warn,No skip-to-content link,Add a skip link at the top of the page for accessibility and agent navigation,Medium
+Accessibility for Agents,84,pass,All 63 images have alt attributes,"63 descriptive, 0 decorative (empty alt)",
+Accessibility for Agents,84,pass,Implicit landmarks via semantic HTML,Semantic elements provide landmark equivalents,
+Accessibility for Agents,84,pass,All links have descriptive text,Agents can understand link purpose from anchor text,
+Accessibility for Agents,84,warn,1 unlabeled form input(s),Add labels for agent-driven form interaction,Medium
+Accessibility for Agents,84,pass,Interactive elements are keyboard-accessible,"No tabindex=""-1"" on interactive elements, no non-focusable click handlers",
+Internal Linking,39,fail,Only 1 internal link(s),Very few internal links - agents may struggle to discover related content,High
+Internal Linking,39,pass,Navigation elements: 1,Agents can identify site navigation,
+Internal Linking,39,info,No breadcrumb navigation detected,Add breadcrumbs for hierarchical context (great for LLM citations),
+Internal Linking,39,info,No in-page anchor links,A table of contents helps agents find specific sections,
+Internal Linking,39,info,External links: 9,External links to authoritative sources build credibility,
+Internal Linking,39,warn,0 internal link(s) with weak anchor text,Use descriptive anchor text for better agent comprehension,Medium
+Internal Linking,39,warn,Partial site connectivity,"Nav links: no, Footer links: yes",Medium
+Meta & Discoverability,88,warn,Title tag: 84 chars (too long),"""Minute Materials | Plumbing, Electrical, Fans & Lights in LB Nagar & V...""",Medium
+Meta & Discoverability,88,pass,Meta description: 157 chars,"""Buy plumbing & electrical materials, ceiling/exhaust fans & LED lights in LB Nag...""",
+Meta & Discoverability,88,pass,Canonical URL set,https://www.minutematerials.online/,
+Meta & Discoverability,88,pass,Open Graph tags: 20,"og:type, og:site_name, og:locale, og:title, og:description, og:url, og:image, og:image:secure_url, og:image:type, og:image:width, og:image:height, og:image:alt, og:type, og:site_name, og:title, og:description, og:url, og:image, og:image:alt, og:locale",
+Meta & Discoverability,88,pass,Twitter Card tags: 10,,
+Meta & Discoverability,88,info,No hreflang tags,Add if content is available in multiple languages/regions,
+Meta & Discoverability,88,pass,Viewport meta tag set,,
+Machine Readability,85,pass,Substantial content in DOM (7875 chars),Content appears server-rendered or hydrated,
+Machine Readability,85,pass,Robots meta: indexable,"""index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1""",
+Machine Readability,85,pass,No AI bot restrictions in meta,No specific bot blocking detected in page HTML,
+Machine Readability,85,info,robots.txt check skipped,Host permission not granted,
+Machine Readability,85,info,X-Robots-Tag check skipped,Host permission not granted,
+Machine Readability,85,info,llms.txt check skipped,Host permission not granted,
+Entity & Authority,20,warn,Partial author information,"Minute Materials via meta[name=""author""] - Add author in schema markup for full E-E-A-T signals",Medium
+Entity & Authority,20,warn,No publication date detected,LLMs prefer content with clear recency signals,Medium
+Entity & Authority,20,info,No About/Contact page links detected,Link to organizational info for E-E-A-T,
+Entity & Authority,20,info,No privacy/terms links detected,,
+Citability & Answer-Readiness,36,info,No FAQ/Q&A patterns detected,FAQ content is highly citable by LLMs - consider adding relevant Q&As,
+Citability & Answer-Readiness,36,info,No definition lists,Use  /  /  for term definitions - highly extractable,
+Citability & Answer-Readiness,36,info,No data tables,Tables with headers are excellent for structured data extraction,
+Citability & Answer-Readiness,36,pass,Content lists: 3,Lists are easy for LLMs to cite and restructure,
+Citability & Answer-Readiness,36,pass,Lead paragraph is answer-sized,280 chars - ideal length for LLM extraction as a direct answer,
+Citability & Answer-Readiness,36,info,No heading IDs for deep linking,Add id attributes to headings so agents can link to sections,
+Performance & Crawlability,54,fail,63 image(s) missing width/height,Add explicit dimensions to prevent layout shift,Low
+Performance & Crawlability,54,warn,"62 image(s) without loading=""lazy""","Add loading=""lazy"" to below-the-fold images",Low
+Performance & Crawlability,54,pass,All scripts use defer/async,Non-blocking script loading,
+Performance & Crawlability,54,info,Could not verify font-display in external stylesheets,Use font-display: swap in @font-face for faster text rendering,
+Performance & Crawlability,54,warn,DOM size: 2051 elements (large),Large DOM can slow crawling and parsing - consider simplifying,Low
+Performance & Crawlability,54,pass,All images are under 200KB,3 image(s) checked via Resource Timing,
+Performance & Crawlability,54,pass,Total image weight: 0.0MB,3 image(s) totaling under 1MB,
+Agent Interactivity (WebMCP),19,info,No WebMCP declarative tools detected,"Add toolname, tooldescription, and toolparamdescription attributes to forms to enable AI agent interaction",
+Agent Interactivity (WebMCP),19,info,No WebMCP imperative API usage detected,"Use navigator.modelContext.registerTool() for complex, multi-step tool workflows beyond simple form submissions",
+Agent Interactivity (WebMCP),19,info,No WebMCP SDK/polyfill detected,Consider @mcp-b/global polyfill or @mcp-b/react-webmcp for early WebMCP adoption,
+Agent Interactivity (WebMCP),19,warn,1 form(s) need improvements for WebMCP readiness,"Add name attributes, labels, and input types to make forms agent-friendly",Low
+Agent Interactivity (WebMCP),19,pass,Form IDs are stable (no dynamic/hashed patterns),Stable IDs help AI agents maintain state across interactions,
+Agent Interactivity (WebMCP),19,info,Schema.org potentialAction found: SearchAction,Great foundation - consider adding matching WebMCP tools for direct AI agent interaction,
+Agent Interactivity (WebMCP),19,info,Homepage: consider adding WebMCP tools,"Recommended tools for this page type: siteSearch, navigateToSection",
+URL & Technical SEO,71,pass,URL slug is clean and well-structured,Path: /,
+URL & Technical SEO,71,pass,URL depth is 0 (ideal: 1-3),,
+URL & Technical SEO,71,pass,No URL query parameters,Clean URL without query strings,
+URL & Technical SEO,71,pass,Viewport meta tag with width=device-width,,
+URL & Technical SEO,71,fail,Only 8% of images use modern formats,5/63 images. Use WebP or AVIF for faster loading and better SEO,High
+URL & Technical SEO,71,info,No  in HTML head,Consider adding a sitemap link for discoverability,
+Answer Targeting & Snippets,0,fail,Only 0 question-based heading(s),"Use question-format headings (What is...?, How to...?) to target answer boxes",High
+Answer Targeting & Snippets,0,fail,No question headings to evaluate for snippet paragraphs,Add question-format headings followed by concise answer paragraphs,High
+Answer Targeting & Snippets,0,fail,No direct definition patterns found,"Start paragraphs with patterns like ""X is a..."", ""X refers to..."" for answer engines",High
+Answer Targeting & Snippets,0,info,"No ""how to"" headings with ordered lists detected","Use  after ""How to"" headings to target step snippets",
+Answer Targeting & Snippets,0,info,No comparison tables detected,Add tables with 3+ columns and rows for table featured snippets,
+Answer Targeting & Snippets,0,info,No PAA-style Q&A sequences detected,Group related questions with concise answers to target People Also Ask boxes,
+Voice & Conversational Readiness,31,fail,No speakable schema property found,"Add ""speakable"" to your JSON-LD to indicate voice-friendly content sections",High
+Voice & Conversational Readiness,31,fail,Reading ease score: 10 (too complex for voice),Avg sentence: 19 words. Simplify language for voice assistants,High
+Voice & Conversational Readiness,31,pass,100% of paragraphs are voice-friendly length (20-50 words),1/1 paragraphs in the ideal range,
+Voice & Conversational Readiness,31,fail,No FAQPage schema detected,Add FAQPage schema to enable voice assistant FAQ answers,High
+Voice & Conversational Readiness,31,fail,Avg word complexity: 2.1 syllables/word (complex),"Use shorter, simpler words for voice assistant readability",High
+Redirect & Protocol,100,pass,No redirects detected,Page loaded without any redirects,
+Redirect & Protocol,100,pass,No redirect latency,Zero redirect overhead,
+Redirect & Protocol,100,pass,Current URL matches canonical,No canonical mismatch after redirects,
+Redirect & Protocol,100,pass,Page served over HTTPS,Secure connection confirmed,
+Keyword Density,38,info,"Top keywords: sizes, plumbing, ashirvad, piece, add","""sizes"" (102× / 7.04%), ""plumbing"" (63× / 4.35%), ""ashirvad"" (61× / 4.21%), ""piece"" (60× / 4.14%), ""add"" (60× / 4.14%)",
+Keyword Density,38,info,"Top 2-word phrases: sizes plumbing, sizes available, available add","""sizes plumbing"" (51× / 3.52%), ""sizes available"" (51× / 3.52%), ""available add"" (51× / 3.52%)",
+Keyword Density,38,info,"Top 3-word phrases: sizes available add, plumbing cpvc pipes, cpvc pipes fittings","""sizes available add"" (51× / 3.52%), ""plumbing cpvc pipes"" (25× / 1.73%), ""cpvc pipes fittings"" (25× / 1.73%)",
+Keyword Density,38,warn,1 top keyword found in title,"""plumbing"" - consider adding more relevant keywords",Medium
+Keyword Density,38,warn,1 top keyword found in H1,"""plumbing"" - H1 should reinforce primary keywords",Medium
+Keyword Density,38,warn,1 top keyword found in meta description,"""plumbing"" - meta description should reinforce keywords",Medium
+Keyword Density,38,fail,"Keyword stuffing detected: ""sizes"" at 7.04%",Keyword density above 5% risks search engine penalties - write naturally,High
+
+AI View,Score,Status,Label,Detail,Fix
+AI View,91,summary,"Plumbing, Electrical, Fans & Lights Express Store","Buy plumbing & electrical materials, ceiling/exhaust fans & LED lights in LB Nagar, Vanasthalipuram & nearby areas. 15-min express delivery. Call 8332869926!",
+AI View,100,score,Identity,"Title, description, canonical, and language signals.",
+AI View,75,score,Structure,"H1, heading outline, and clear section hierarchy.",
+AI View,100,score,Schema,JSON-LD type coverage and useful schema fields.,
+AI View,100,score,Content clarity,"Visible text, concise summary, and entity clarity.",
+AI View,80,score,"Links, media & crawl","Readable links, image labels, and robots directives.",
+AI View,91,good,Title,"Minute Materials | Plumbing, Electrical, Fans & Lights in LB Nagar & Vanasthalipuram",Add a clear title that names the page topic.
+AI View,91,good,Meta description,"Buy plumbing & electrical materials, ceiling/exhaust fans & LED lights in LB Nagar, Vanasthalipuram & nearby areas. 15-min express delivery. Call 8332869926!",Add a 50-160 character meta description that summarizes the page.
+AI View,91,good,H1,1 H1 headings found.,Use one clear H1 that matches the main page topic.
+AI View,91,good,Canonical,https://www.minutematerials.online/,Declare a canonical URL to make the preferred page address explicit.
+AI View,91,good,Schema,"WebSite, HardwareStore, HomeGoodsStore, Organization, ItemList",Add JSON-LD schema that describes the page type and entity.
+AI View,91,good,Content clarity,1720 visible words detected.,Add enough visible text for crawlers and AI systems to understand the page.
+AI View,91,warn,Link labels,0 generic and 1 empty link labels.,Use descriptive anchor text instead of generic or empty links.
+AI View,91,good,Image alt text,0 image(s) missing alt text.,"Add descriptive alt text, or use empty alt only for decorative images."
+AI View,91,good,Robots,"index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1",Remove noindex if this page should be discovered.
+
+1-Word Keywords,Count,Density %
+sizes,102,7.04
+plumbing,63,4.35
+ashirvad,61,4.21
+piece,60,4.14
+add,60,4.14
+available,51,3.52
+fittings,40,2.76
+pipes,26,1.8
+cpvc,25,1.73
+brass,25,1.73
+
+2-Word Phrases,Count,Density %
+sizes plumbing,51,3.52
+sizes available,51,3.52
+available add,51,3.52
+fittings ashirvad,39,2.69
+pipes fittings,26,1.8
+plumbing cpvc,25,1.73
+cpvc pipes,25,1.73
+plumbing valves,19,1.31
+valves taps,19,1.31
+taps mixers,19,1.31
+
+3-Word Phrases,Count,Density %
+sizes available add,51,3.52
+plumbing cpvc pipes,25,1.73
+cpvc pipes fittings,25,1.73
+pipes fittings ashirvad,25,1.73
+sizes plumbing cpvc,24,1.66
+plumbing valves taps,19,1.31
+valves taps mixers,19,1.31
+taps mixers ashirvad,19,1.31
+sizes plumbing valves,17,1.17
+plumbing brass gi,14,0.97

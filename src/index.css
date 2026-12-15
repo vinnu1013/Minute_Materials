@@ -1,0 +1,380 @@
+@import "tailwindcss";
+
+html {
+  scroll-behavior: smooth;
+  overflow-x: clip;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  overflow-x: clip;
+}
+
+.scrollbar-none {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+
+/* Global tactile click & hover micro-animations (using individual `scale` so positioned `transform` utilities stay intact) */
+:where(
+  button:not(:disabled),
+  a[href],
+  summary,
+  select:not(:disabled),
+  input[type="submit"]:not(:disabled),
+  input[type="button"]:not(:disabled)
+) {
+  -webkit-tap-highlight-color: transparent;
+  transition-property: scale, opacity, background-color, border-color, color, box-shadow;
+  transition-duration: 165ms;
+  transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+:where(
+  button:not(:disabled),
+  a[href],
+  summary,
+  input[type="submit"]:not(:disabled),
+  input[type="button"]:not(:disabled)
+):active {
+  scale: 0.965;
+}
+
+:where([role="button"], .cursor-pointer):not(button):not(a):not(.animate-marquee) {
+  -webkit-tap-highlight-color: transparent;
+  transition-property: scale, box-shadow, border-color, background-color;
+  transition-duration: 180ms;
+  transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+:where([role="button"], .cursor-pointer):not(button):not(a):not(.animate-marquee):active {
+  scale: 0.985;
+}
+
+@keyframes mmTapBurst {
+  0% {
+    opacity: 0.85;
+    transform: translate3d(-50%, -50%, 0) scale(0.28);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-50%, -50%, 0) scale(1.25);
+  }
+}
+
+.mm-tap-burst {
+  position: fixed;
+  width: 34px;
+  height: 34px;
+  border-radius: 9999px;
+  pointer-events: none;
+  z-index: 9999;
+  border: 2px solid rgba(245, 158, 11, 0.55);
+  background: radial-gradient(circle, rgba(245, 158, 11, 0.22) 0%, rgba(245, 158, 11, 0) 70%);
+  animation: mmTapBurst 360ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: transform, opacity;
+}
+
+@keyframes dropdownPop {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -6px, 0) scale(0.98);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.animate-dropdown-enter {
+  transform-origin: top center;
+  animation: dropdownPop 170ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes viewFadeSlide {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.animate-view-enter {
+  animation: viewFadeSlide 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes scanLine {
+  0% {
+    top: 0%;
+    opacity: 0.8;
+  }
+  50% {
+    top: 95%;
+    opacity: 1;
+  }
+  100% {
+    top: 0%;
+    opacity: 0.8;
+  }
+}
+
+.animate-scan-line {
+  animation: scanLine 2.2s ease-in-out infinite;
+}
+
+@keyframes marquee {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-marquee {
+  display: flex;
+  width: max-content;
+  animation: marquee 22s linear infinite;
+}
+
+.animate-marquee:hover {
+  animation-play-state: paused;
+}
+
+@keyframes shrinkProgress {
+  0% {
+    width: 100%;
+  }
+  100% {
+    width: 0%;
+  }
+}
+
+.animate-shrink {
+  animation: shrinkProgress 3s linear forwards;
+}
+
+@keyframes modalSlideUp {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.animate-modal-enter {
+  animation: modalSlideUp 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes explodeFloat {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -4px, 0);
+  }
+}
+
+.animate-explode-float {
+  animation: explodeFloat 3.6s ease-in-out infinite;
+}
+
+@keyframes dashFlow {
+  to {
+    stroke-dashoffset: -24;
+  }
+}
+
+.animate-dash-flow {
+  animation: dashFlow 1.6s linear infinite;
+}
+
+@keyframes whatsappFloatGlow {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+    box-shadow: 0 10px 24px -6px rgba(37, 211, 102, 0.45), 0 4px 10px -2px rgba(15, 23, 42, 0.14);
+  }
+  50% {
+    transform: translate3d(0, -3px, 0);
+    box-shadow: 0 16px 30px -6px rgba(37, 211, 102, 0.62), 0 6px 14px -2px rgba(15, 23, 42, 0.16);
+  }
+}
+
+@keyframes whatsappSheen {
+  0%, 65% {
+    transform: translateX(-140%) skewX(-18deg);
+    opacity: 0;
+  }
+  75% {
+    opacity: 0.35;
+  }
+  100% {
+    transform: translateX(260%) skewX(-18deg);
+    opacity: 0;
+  }
+}
+
+.animate-whatsapp-cta {
+  animation: whatsappFloatGlow 3.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.animate-whatsapp-cta:hover {
+  animation-play-state: paused;
+}
+
+.animate-whatsapp-sheen {
+  animation: whatsappSheen 4.8s ease-in-out infinite;
+}
+
+@keyframes animeDanceBody {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) rotate(-3deg);
+  }
+  25% {
+    transform: translate3d(0, -3.5px, 0) rotate(2.5deg);
+  }
+  50% {
+    transform: translate3d(0, 0.5px, 0) rotate(3.5deg);
+  }
+  75% {
+    transform: translate3d(0, -3.5px, 0) rotate(-2.5deg);
+  }
+}
+
+@keyframes animeWaveLeft {
+  0%, 100% {
+    transform: rotate(-16deg);
+  }
+  50% {
+    transform: rotate(22deg);
+  }
+}
+
+@keyframes animeWaveRight {
+  0%, 100% {
+    transform: rotate(18deg);
+  }
+  50% {
+    transform: rotate(-18deg);
+  }
+}
+
+@keyframes animeHeadGroove {
+  0%, 100% {
+    transform: rotate(-4deg);
+  }
+  50% {
+    transform: rotate(5deg);
+  }
+}
+
+@keyframes animeLegStepL {
+  0%, 100% {
+    transform: rotate(8deg);
+  }
+  50% {
+    transform: rotate(-10deg);
+  }
+}
+
+@keyframes animeLegStepR {
+  0%, 100% {
+    transform: rotate(-8deg);
+  }
+  50% {
+    transform: rotate(10deg);
+  }
+}
+
+@keyframes animeBadgePop {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(0, -2.5px, 0) scale(1.08);
+  }
+}
+
+@keyframes animeSparkle {
+  0%, 100% {
+    opacity: 0.35;
+    transform: scale(0.75) rotate(0deg);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.18) rotate(22deg);
+  }
+}
+
+.animate-anime-dance-body {
+  animation: animeDanceBody 1.15s ease-in-out infinite;
+}
+
+.animate-anime-wave-l {
+  animation: animeWaveLeft 0.72s ease-in-out infinite;
+}
+
+.animate-anime-wave-r {
+  animation: animeWaveRight 0.72s ease-in-out infinite;
+}
+
+.animate-anime-head {
+  animation: animeHeadGroove 1.15s ease-in-out infinite;
+}
+
+.animate-anime-leg-l {
+  animation: animeLegStepL 0.72s ease-in-out infinite;
+}
+
+.animate-anime-leg-r {
+  animation: animeLegStepR 0.72s ease-in-out infinite;
+}
+
+.animate-anime-badge {
+  animation: animeBadgePop 1.4s ease-in-out infinite;
+}
+
+.animate-anime-sparkle {
+  animation: animeSparkle 1.6s ease-in-out infinite;
+}
+
+.animate-anime-sparkle-delay {
+  animation: animeSparkle 1.6s ease-in-out 0.8s infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .animate-dropdown-enter,
+  .animate-view-enter,
+  .animate-modal-enter,
+  .animate-whatsapp-cta,
+  .animate-whatsapp-sheen,
+  .animate-anime-dance-body,
+  .animate-anime-wave-l,
+  .animate-anime-wave-r,
+  .animate-anime-head,
+  .animate-anime-leg-l,
+  .animate-anime-leg-r,
+  .animate-anime-badge,
+  .animate-anime-sparkle,
+  .animate-anime-sparkle-delay,
+  .mm-tap-burst {
+    animation: none !important;
+  }
+  :where(button, a[href], summary, select, input, [role="button"], .cursor-pointer):active {
+    scale: none !important;
+  }
+}
