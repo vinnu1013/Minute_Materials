@@ -383,12 +383,10 @@ export function createApp() {
   });
 
   // Google Shopping / Google Merchant Center RSS 2.0 XML Product Feed
-  const serveGoogleShoppingFeed = async (req: express.Request, res: express.Response) => {
+  const serveGoogleShoppingFeed = async (_req: express.Request, res: express.Response) => {
     try {
       const list = await dbManager.getProducts();
-      const baseUrl =
-        process.env.APP_URL?.replace(/\/$/, '') ||
-        `${req.protocol}://${req.get('host') || 'www.minutematerials.online'}`;
+      const baseUrl = 'https://www.minutematerials.online';
       const esc = (v: unknown) =>
         String(v ?? '')
           .replace(/&/g, '&amp;')
@@ -403,12 +401,12 @@ export function createApp() {
           const imgUrl = p.image?.startsWith('http')
             ? p.image
             : `${baseUrl}${p.image?.startsWith('/') ? '' : '/'}${p.image || 'logo-square.png'}`;
-          const productLink = `${baseUrl}/?q=${encodeURIComponent(p.sku || p.name)}`;
+          const productLink = `${baseUrl}/product/${encodeURIComponent(p.id)}`;
           const availability =
             p.stockStatus === 'out_of_stock' ? 'out_of_stock' : 'in_stock';
           const desc =
             p.description?.trim() ||
-            `${p.brand || 'Minute Materials'} ${p.name} (${p.subcategory || p.category}) — genuine wholesale supply with 15-minute express delivery in Hyderabad.`;
+            `${p.brand || 'Minute Materials'} ${p.name} (${p.subcategory || p.category}) — genuine wholesale supply with 15–30 minute express delivery in Hyderabad.`;
 
           return `    <item>
       <g:id>${esc(p.id || p.sku)}</g:id>
@@ -429,9 +427,9 @@ export function createApp() {
       const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:g="http://base.google.com/ns/1.0">
   <channel>
-    <title>Minute Materials — Plumbing &amp; Electrical Product Feed</title>
+    <title>Minute Materials — Plumbing, Electrical &amp; Hardware Product Feed</title>
     <link>${esc(baseUrl)}</link>
-    <description>Live Google Shopping product feed for Minute Materials (Plumbing, Sanitaryware, Faucets, Electrical Switches, Wires &amp; MCBs).</description>
+    <description>Live Google Shopping product feed for Minute Materials (Plumbing, Sanitaryware, Faucets, Electrical Switches, Wires, MCBs &amp; Hardware Tools).</description>
 ${itemsXml}
   </channel>
 </rss>`;
@@ -459,8 +457,188 @@ ${itemsXml}
       return;
     }
     res.send(
-      `# Minute Materials\n\n> Express 15-30 minute delivery store for plumbing pipes, fittings, electrical wires, switches, fans, and LED lights in LB Nagar & Vanasthalipuram, Hyderabad.\n\n- Dispatch Phone & WhatsApp: +91 8332869926\n- Hours: 6:00 AM - 11:00 PM Daily\n- Sitemap: https://www.minutematerials.online/sitemap.xml\n- Product Feed: https://www.minutematerials.online/google-shopping-feed.xml\n`
+      `# Minute Materials\n\n> Express 15–30 minute delivery store for plumbing pipes, electrical wires, switches, and hardware tools in LB Nagar & Vanasthalipuram, Hyderabad.\n\n- Address: Chinthalkunta / LB Nagar Ring Road, Near Vanasthalipuram, Hyderabad, Telangana 500074, India\n- Phone & WhatsApp: +91 83328 69926 (https://wa.me/918332869926)\n- Email: minutematerials@gmail.com\n- Hours: 6:00 AM – 11:00 PM Daily\n- Sitemap: https://www.minutematerials.online/sitemap.xml\n- Full Catalog: https://www.minutematerials.online/llms-full.txt\n`
     );
+  });
+
+  // Dynamic /llms-full.txt for AI crawlers with live stocked inventory & canonical NAP
+  app.get('/llms-full.txt', async (_req, res) => {
+    try {
+      const [products, categories] = await Promise.all([
+        dbManager.getProducts(),
+        dbManager.getCategories(),
+      ]);
+      const baseUrl = 'https://www.minutematerials.online';
+      const countsByCat = new Map<string, number>();
+      for (const p of products as any[]) {
+        const key = String(p?.category || '').toLowerCase();
+        if (!key) continue;
+        countsByCat.set(key, (countsByCat.get(key) || 0) + 1);
+      }
+
+      const lines: string[] = [
+        '# Minute Materials — Full Live Catalog & Delivery Guide',
+        '',
+        '> Hyperlocal 15–30 minute express delivery of ISI-certified plumbing pipes, electrical wires, modular switches, MCBs, and hardware tools from Chinthalkunta / LB Nagar Ring Road, Hyderabad.',
+        '',
+        '## Canonical Business & Contact Details',
+        '- Store Name: Minute Materials',
+        `- Website: ${baseUrl}/`,
+        '- Hub Address: Chinthalkunta / LB Nagar Ring Road, Near Vanasthalipuram, Hyderabad, Telangana 500074, India',
+        '- Geo Coordinates: 17.343629, 78.554161',
+        '- Phone & WhatsApp: +91 83328 69926 (https://wa.me/918332869926)',
+        '- Email: minutematerials@gmail.com',
+        '- Operating Hours: 6:00 AM – 11:00 PM IST Daily (7 days)',
+        '- Payment: Cash on Delivery (COD) and UPI on delivery (₹0 online advance)',
+        '',
+        '## Hyperlocal Hyderabad Delivery Zones',
+        `- LB Nagar (10–18 min): ${baseUrl}/delivery/lb-nagar`,
+        `- Vanasthalipuram (15–22 min): ${baseUrl}/delivery/vanasthalipuram`,
+        `- Hastinapuram (15–25 min): ${baseUrl}/delivery/hastinapuram`,
+        `- Nagole (18–28 min): ${baseUrl}/delivery/nagole`,
+        `- Kothapet (18–28 min): ${baseUrl}/delivery/kothapet`,
+        `- Uppal (28–42 min): ${baseUrl}/delivery/uppal`,
+        '',
+        '## Active Stocked Categories',
+        ...categories
+          .filter((c: any) => c?.id && (countsByCat.get(String(c.id).toLowerCase()) || 0) > 0)
+          .map(
+            (c: any) =>
+              `- **${c.name || c.id}** (${countsByCat.get(String(c.id).toLowerCase())} SKUs): ${baseUrl}/?category=${encodeURIComponent(c.id)}`
+          ),
+        '',
+        `## Complete Product Catalog (${(products as any[]).length} Items)`,
+        '',
+      ];
+
+      for (const p of products as any[]) {
+        if (!p?.id) continue;
+        const status = p.stockStatus === 'out_of_stock' ? 'Out of Stock' : 'In Stock';
+        const priceStr = Number(p.price) > 0 ? `Rs. ${p.price}` : 'Price on request';
+        const brandStr = p.brand ? ` | Brand: ${p.brand}` : '';
+        const sizeStr = p.sizeLabel ? ` | Size: ${p.sizeLabel}` : '';
+        lines.push(
+          `- **${p.name}** (${p.category}${brandStr}${sizeStr}) — ${priceStr} [${status}] | SKU: ${p.sku || p.id} | URL: ${baseUrl}/product/${encodeURIComponent(p.id)}`
+        );
+      }
+
+      res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+      res.setHeader('Cache-Control', 'public, max-age=1800');
+      res.send(lines.join('\n'));
+    } catch (err: any) {
+      res.status(500).send(`# Error generating llms-full.txt: ${err.message}`);
+    }
+  });
+
+  // Dynamic XML Sitemap: excludes 0-SKU categories and duplicate variant URLs
+  app.get('/sitemap.xml', async (_req, res) => {
+    try {
+      const [products, categories] = await Promise.all([
+        dbManager.getProducts(),
+        dbManager.getCategories(),
+      ]);
+      const baseUrl = 'https://www.minutematerials.online';
+      const today = new Date().toISOString().split('T')[0];
+      const esc = (v: unknown) =>
+        String(v ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&apos;');
+
+      const inStockProducts = (products as any[]).filter(
+        (p) => p && p.id && p.stockStatus !== 'out_of_stock'
+      );
+      const countByCat = new Map<string, number>();
+      for (const p of inStockProducts) {
+        const key = String(p.category || '').toLowerCase();
+        if (key) countByCat.set(key, (countByCat.get(key) || 0) + 1);
+      }
+
+      const urls: Array<{ loc: string; changefreq: string; priority: string }> = [
+        { loc: `${baseUrl}/`, changefreq: 'daily', priority: '1.0' },
+        { loc: `${baseUrl}/categories`, changefreq: 'weekly', priority: '0.9' },
+        { loc: `${baseUrl}/about`, changefreq: 'monthly', priority: '0.8' },
+        { loc: `${baseUrl}/blog`, changefreq: 'weekly', priority: '0.8' },
+        { loc: `${baseUrl}/faqs`, changefreq: 'weekly', priority: '0.8' },
+        { loc: `${baseUrl}/contact`, changefreq: 'monthly', priority: '0.8' },
+        { loc: `${baseUrl}/privacy-policy`, changefreq: 'yearly', priority: '0.4' },
+        { loc: `${baseUrl}/terms`, changefreq: 'yearly', priority: '0.4' },
+      ];
+
+      // Include only active non-empty categories
+      for (const c of categories as any[]) {
+        const cid = String(c?.id || '').toLowerCase();
+        if (!cid || cid === 'all') continue;
+        if ((countByCat.get(cid) || 0) === 0) continue;
+        urls.push({
+          loc: `${baseUrl}/?category=${encodeURIComponent(cid)}`,
+          changefreq: 'daily',
+          priority: '0.9',
+        });
+      }
+
+      // Include all 6 hyperlocal Hyderabad delivery zone pages
+      const zoneSlugs = [
+        'lb-nagar',
+        'vanasthalipuram',
+        'hastinapuram',
+        'nagole',
+        'kothapet',
+        'uppal',
+      ];
+      for (const slug of zoneSlugs) {
+        urls.push({
+          loc: `${baseUrl}/delivery/${slug}`,
+          changefreq: 'weekly',
+          priority: slug === 'lb-nagar' || slug === 'vanasthalipuram' ? '0.9' : '0.85',
+        });
+      }
+
+      // Deduplicate variant URLs: emit one canonical in-stock product URL per (brand + baseName + category)
+      const seenGroups = new Set<string>();
+      for (const p of inStockProducts) {
+        const base = String(p.baseName || p.name || '')
+          .toLowerCase()
+          .replace(/\s+/g, ' ')
+          .trim();
+        const brand = String(p.brand || '')
+          .toLowerCase()
+          .trim();
+        const cat = String(p.category || '')
+          .toLowerCase()
+          .trim();
+        const groupKey = `${cat}::${brand}::${base}`;
+        if (seenGroups.has(groupKey)) continue;
+        seenGroups.add(groupKey);
+        urls.push({
+          loc: `${baseUrl}/product/${encodeURIComponent(p.id)}`,
+          changefreq: 'daily',
+          priority: '0.8',
+        });
+      }
+
+      const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${urls
+  .map(
+    (u) => `  <url>
+    <loc>${esc(u.loc)}</loc>
+    <lastmod>${today}</lastmod>
+    <changefreq>${u.changefreq}</changefreq>
+    <priority>${u.priority}</priority>
+  </url>`
+  )
+  .join('\n')}
+</urlset>`;
+
+      res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+      res.setHeader('Cache-Control', 'public, max-age=1800');
+      res.send(xml);
+    } catch (err: any) {
+      res.status(500).send(`<!-- Sitemap error: ${err.message} -->`);
+    }
   });
 
   // Full Catalog Sync / Batch Save

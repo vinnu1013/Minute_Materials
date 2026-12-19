@@ -31,6 +31,8 @@ import {
   getCategoryDisplayName,
   getProductGalleryImages,
 } from '../data/categories';
+import { CANONICAL_NAP } from '../data/seoContent';
+import { flyToBasket } from '../utils/basketFly';
 import {
   groupProductsByBaseName,
   getProductGroupKey,
@@ -291,7 +293,12 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
     setShowSizeRequiredAlert(false);
   };
 
-  const handleAddWithFeedback = (target: Product, isPrimaryPdpButton = false, openModalIfUnselected = false) => {
+  const handleAddWithFeedback = (
+    target: Product,
+    isPrimaryPdpButton = false,
+    openModalIfUnselected = false,
+    sourceEl?: HTMLElement | null
+  ) => {
     if (isPrimaryPdpButton && requiresSizeSelection && !hasSelectedSize) {
       setShowSizeRequiredAlert(true);
       if (openModalIfUnselected && currentGroup) {
@@ -305,6 +312,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
       return;
     }
     onAddToCart(target, 1);
+    flyToBasket(sourceEl, target.image);
     if (addedTimeoutsRef.current[target.id]) {
       window.clearTimeout(addedTimeoutsRef.current[target.id]);
     }
@@ -1067,9 +1075,12 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                         </span>
                         <button
                           type="button"
-                          onClick={() => onAddToCart(activeVariant, 1)}
+                          onClick={(e) => {
+                            onAddToCart(activeVariant, 1);
+                            flyToBasket(e.currentTarget, activeVariant.image);
+                          }}
                           disabled={activeVariant.stockStatus === 'out_of_stock'}
-                          className="w-9 h-9 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 flex items-center justify-center font-black cursor-pointer disabled:opacity-40"
+                          className="btn-squeeze w-9 h-9 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 flex items-center justify-center font-black cursor-pointer disabled:opacity-40"
                         >
                           <Plus className="w-4 h-4" />
                         </button>
@@ -1077,19 +1088,19 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                     ) : (
                       <button
                         type="button"
-                        onClick={() => handleAddWithFeedback(activeVariant, true, false)}
+                        onClick={(e) => handleAddWithFeedback(activeVariant, true, false, e.currentTarget)}
                         disabled={activeVariant.stockStatus === 'out_of_stock'}
-                        className={`px-6 py-3 rounded-xl text-sm font-black flex items-center justify-center gap-2 shadow-sm transition cursor-pointer ${
+                        className={`btn-squeeze px-6 py-3 rounded-xl text-sm font-black flex items-center justify-center gap-2 shadow-sm transition cursor-pointer ${
                           isActiveVariantAdded
                             ? 'bg-emerald-600 text-white'
                             : activeVariant.stockStatus === 'out_of_stock'
                             ? 'bg-slate-200 text-slate-400 cursor-not-allowed'
-                            : 'bg-amber-500 hover:bg-amber-400 text-slate-950 active:scale-95'
+                            : 'bg-amber-500 hover:bg-amber-400 text-slate-950'
                         }`}
                       >
                         {isActiveVariantAdded ? (
                           <>
-                            <Check className="w-4 h-4" />
+                            <Check className="w-4 h-4 animate-tick-pop" />
                             <span>Added to Cart</span>
                           </>
                         ) : (
@@ -1296,9 +1307,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                     <h3 className="font-extrabold text-slate-900">Vendor Details</h3>
                     <p className="text-slate-600 leading-relaxed">
                       {activeVariant.vendorDetails ||
-                        `${storeSettings.storeName || 'Minute Materials'} Express Supply Hub — LB Nagar & Vanasthalipuram, Hyderabad, Telangana | Customer Support & Dispatch: +91 ${
-                          storeSettings.helplineNumber || '8332869926'
-                        }`}
+                        `${storeSettings.storeName || CANONICAL_NAP.brandName} Express Supply Hub — ${CANONICAL_NAP.fullAddress} | Hours: ${CANONICAL_NAP.hoursDisplay} | Customer Support & Dispatch: ${CANONICAL_NAP.phoneDisplay} | ${CANONICAL_NAP.email}`}
                     </p>
                   </div>
 
@@ -1545,8 +1554,11 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                             </span>
                             <button
                               type="button"
-                              onClick={() => onAddToCart(simProd, 1)}
-                              className="w-6 h-6 rounded bg-amber-500 text-slate-950 flex items-center justify-center font-black cursor-pointer"
+                              onClick={(e) => {
+                                onAddToCart(simProd, 1);
+                                flyToBasket(e.currentTarget, simDisplayImg || simProd.image);
+                              }}
+                              className="btn-squeeze w-6 h-6 rounded bg-amber-500 text-slate-950 flex items-center justify-center font-black cursor-pointer"
                             >
                               <Plus className="w-3 h-3" />
                             </button>
@@ -1554,9 +1566,9 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                         ) : (
                           <button
                             type="button"
-                            onClick={() => handleAddWithFeedback(simProd)}
+                            onClick={(e) => handleAddWithFeedback(simProd, false, false, e.currentTarget)}
                             disabled={simProd.stockStatus === 'out_of_stock'}
-                            className={`w-full py-1.5 px-3 rounded-lg text-xs font-black border transition cursor-pointer ${
+                            className={`btn-squeeze w-full py-1.5 px-3 rounded-lg text-xs font-black border transition cursor-pointer ${
                               isSimAdded
                                 ? 'bg-emerald-600 text-white border-emerald-600'
                                 : 'bg-white hover:bg-amber-500 text-amber-700 hover:text-slate-950 border-amber-400'

@@ -16,6 +16,12 @@ const ROUTES_TO_PRERENDER = [
   '/contact',
   '/privacy-policy',
   '/terms',
+  '/delivery/lb-nagar',
+  '/delivery/vanasthalipuram',
+  '/delivery/hastinapuram',
+  '/delivery/nagole',
+  '/delivery/kothapet',
+  '/delivery/uppal',
 ];
 
 async function runPrerender() {

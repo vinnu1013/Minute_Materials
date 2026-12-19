@@ -10,6 +10,8 @@ import {
   dispatchWhatsAppWithDirectImages,
   generateOrderRef
 } from '../utils/whatsappShare';
+import { FormFieldTick } from './FormFieldTick';
+import { SendToSentButton, type SendStatus } from './SendToSentButton';
 
 interface CheckoutModalProps {
   isOpen: boolean;
@@ -57,6 +59,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
   const [isLocating, setIsLocating] = useState(false);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [sendStatus, setSendStatus] = useState<SendStatus>('idle');
   const [orderSuccess, setOrderSuccess] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [lastWhatsappUrl, setLastWhatsappUrl] = useState('');
@@ -262,6 +265,7 @@ ${itemsListFormatted}
 ----------------------------------------
 Please confirm material availability & dispatch express courier immediately!`;
 
+      setSendStatus('sending');
       const whatsappUrl = generateDirectWhatsAppChatUrl('8332869926', whatsappMsgText);
       setLastWhatsappUrl(whatsappUrl);
 
@@ -326,10 +330,14 @@ Please confirm material availability & dispatch express courier immediately!`;
       const dispatchRes = await dispatchPromise;
       setShareNote(dispatchRes.feedback);
 
+      setSendStatus('sent');
+      await new Promise((resolve) => setTimeout(resolve, 550));
       setOrderSuccess(true);
+      setSendStatus('idle');
       onOrderCompleted();
     } catch (err: any) {
       setErrorMessage(err.message || 'Error processing order.');
+      setSendStatus('idle');
     } finally {
       setIsSubmitting(false);
     }
@@ -567,33 +575,47 @@ Please confirm material availability & dispatch express courier immediately!`;
                   <label className="block text-[10px] font-bold text-slate-600 mb-0.5">
                     Your Name <span className="text-rose-600">*</span>
                   </label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="e.g. Rahul Sharma"
-                    value={customerName}
-                    onChange={(e) => {
-                      setCustomerName(e.target.value);
-                      if (errorMessage) setErrorMessage('');
-                    }}
-                    className="w-full bg-white border border-slate-300 text-slate-900 rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:border-amber-500"
-                  />
+                  <div className="relative">
+                    <input
+                      type="text"
+                      required
+                      placeholder="e.g. Rahul Sharma"
+                      value={customerName}
+                      onChange={(e) => {
+                        setCustomerName(e.target.value);
+                        if (errorMessage) setErrorMessage('');
+                      }}
+                      className="w-full bg-white border border-slate-300 text-slate-900 rounded-lg pl-2.5 pr-9 py-1.5 text-xs focus:outline-none focus:border-amber-500"
+                    />
+                    <FormFieldTick
+                      show={customerName.trim().length >= 2}
+                      label="Valid name"
+                      className="absolute right-2 top-1/2 -translate-y-1/2 w-4 h-4"
+                    />
+                  </div>
                 </div>
                 <div>
                   <label className="block text-[10px] font-bold text-slate-600 mb-0.5">
                     Mobile Number <span className="text-rose-600">*</span>
                   </label>
-                  <input
-                    type="tel"
-                    required
-                    placeholder="10-digit mobile number"
-                    value={customerPhone}
-                    onChange={(e) => {
-                      setCustomerPhone(e.target.value);
-                      if (errorMessage) setErrorMessage('');
-                    }}
-                    className="w-full bg-white border border-slate-300 text-slate-900 rounded-lg px-2.5 py-1.5 text-xs font-mono font-bold focus:outline-none focus:border-amber-500"
-                  />
+                  <div className="relative">
+                    <input
+                      type="tel"
+                      required
+                      placeholder="10-digit mobile number"
+                      value={customerPhone}
+                      onChange={(e) => {
+                        setCustomerPhone(e.target.value);
+                        if (errorMessage) setErrorMessage('');
+                      }}
+                      className="w-full bg-white border border-slate-300 text-slate-900 rounded-lg pl-2.5 pr-9 py-1.5 text-xs font-mono font-bold focus:outline-none focus:border-amber-500"
+                    />
+                    <FormFieldTick
+                      show={/^[6-9]\d{9}$/.test(customerPhone.replace(/\D/g, '').slice(-10))}
+                      label="Valid mobile number"
+                      className="absolute right-2 top-1/2 -translate-y-1/2 w-4 h-4"
+                    />
+                  </div>
                 </div>
               </div>
             </div>
@@ -751,13 +773,20 @@ Please confirm material availability & dispatch express courier immediately!`;
                   {isLocating ? 'Locating...' : 'GPS Auto-Fill'}
                 </button>
               </div>
-              <input
-                type="text"
-                value={deliveryAddress}
-                onChange={(e) => setDeliveryAddress(e.target.value)}
-                placeholder="Enter full delivery address with pincode (e.g. 500035)"
-                className="w-full bg-white border border-slate-300 text-slate-900 rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:border-amber-500"
-              />
+              <div className="relative">
+                <input
+                  type="text"
+                  value={deliveryAddress}
+                  onChange={(e) => setDeliveryAddress(e.target.value)}
+                  placeholder="Enter full delivery address with pincode (e.g. 500035)"
+                  className="w-full bg-white border border-slate-300 text-slate-900 rounded-lg pl-2.5 pr-9 py-1.5 text-xs focus:outline-none focus:border-amber-500"
+                />
+                <FormFieldTick
+                  show={deliveryAddress.trim().length >= 8}
+                  label="Address entered"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 w-4 h-4"
+                />
+              </div>
               {expressPincode && (
                 <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 px-3 py-2 rounded-lg text-xs font-extrabold">
                   ⚡ Express delivery available at {expressPincode}
@@ -845,22 +874,14 @@ Please confirm material availability & dispatch express courier immediately!`;
               >
                 Cancel
               </button>
-              <button
-                type="submit"
+              <SendToSentButton
+                status={sendStatus}
                 disabled={isSubmitting}
-                className="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-black py-3 rounded-xl text-xs transition shadow flex items-center justify-center gap-2"
-              >
-                {isSubmitting ? (
-                  <>
-                    <Loader2 className="w-4 h-4 animate-spin" /> Redirecting to WhatsApp...
-                  </>
-                ) : (
-                  <>
-                    <Send className="w-4 h-4" />
-                    <span>Confirm &amp; Place Order (₹{totalPrice.toFixed(2)})</span>
-                  </>
-                )}
-              </button>
+                idleLabel={`Confirm & Place Order (₹${totalPrice.toFixed(2)})`}
+                sendingLabel="Placing Order..."
+                sentLabel="Order Sent!"
+                className="flex-1 py-3 text-xs"
+              />
             </div>
           </form>
         )}

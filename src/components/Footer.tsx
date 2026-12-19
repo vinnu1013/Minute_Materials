@@ -13,6 +13,8 @@ import { DEFAULT_CATEGORIES } from '../data/categories';
 import { generateDirectWhatsAppChatUrl } from '../utils/whatsapp';
 import { CompanyPageId } from './CompanyPages';
 import { Logo } from './Logo';
+import { DELIVERY_ZONES } from '../data/deliveryZones';
+import { CANONICAL_NAP } from '../data/seoContent';
 import {
   WhatsAppGlyph,
   WhatsAppBadgeIcon,
@@ -24,6 +26,7 @@ import {
 interface FooterProps {
   onSelectCategory: (category: string) => void;
   onNavigatePage: (page: CompanyPageId) => void;
+  onNavigateZone?: (slug: string) => void;
   activePage?: CompanyPageId;
   onOpenUploadModal: () => void;
   onOpenCallModal: () => void;
@@ -37,6 +40,7 @@ interface FooterProps {
 export const Footer: React.FC<FooterProps> = ({
   onSelectCategory,
   onNavigatePage,
+  onNavigateZone,
   activePage = 'home',
   onOpenUploadModal,
   onOpenCallModal,
@@ -44,7 +48,6 @@ export const Footer: React.FC<FooterProps> = ({
   storeConfig,
   categories = DEFAULT_CATEGORIES,
 }) => {
-  const callPhone = storeConfig.callNumber || '8332869926';
   const whatsappUrl = generateDirectWhatsAppChatUrl(storeConfig.whatsappNumber);
 
   const companyLinks: Array<{ label: string; page: Exclude<CompanyPageId, 'home'>; href: string }> = [
@@ -81,10 +84,10 @@ export const Footer: React.FC<FooterProps> = ({
 
           <div className="flex flex-wrap items-center gap-2.5">
             <a
-              href={`tel:${storeConfig.emergencyCallNumber || storeConfig.callNumber}`}
+              href={`tel:${CANONICAL_NAP.phoneE164}`}
               className="px-5 py-2.5 bg-white text-orange-700 font-black text-xs sm:text-sm rounded-xl shadow-md hover:bg-orange-50 active:scale-95 transition flex items-center gap-2"
             >
-              <Phone className="w-4 h-4" aria-hidden="true" /> Call: {storeConfig.emergencyCallNumber || storeConfig.callNumber}
+              <Phone className="w-4 h-4" aria-hidden="true" /> Call: {CANONICAL_NAP.phoneDisplay}
             </a>
             <a
               href={whatsappUrl}
@@ -220,20 +223,26 @@ export const Footer: React.FC<FooterProps> = ({
               <p className="flex items-start gap-2">
                 <MapPin className="w-4 h-4 text-orange-500 shrink-0 mt-0.5" aria-hidden="true" />
                 <span>
-                  <strong>Main Express Hub:</strong> Chinthalkunta / LB Nagar Ring Road, Near Vanasthalipuram, Hyderabad – 500074.
+                  <strong>Main Express Hub:</strong> {CANONICAL_NAP.fullAddress}
+                </span>
+              </p>
+              <p className="flex items-center gap-2">
+                <Clock className="w-4 h-4 text-orange-500 shrink-0" aria-hidden="true" />
+                <span>
+                  <strong>Hours:</strong> {CANONICAL_NAP.hoursDisplay} Daily
                 </span>
               </p>
               <p className="flex items-center gap-2">
                 <Phone className="w-4 h-4 text-orange-500 shrink-0" aria-hidden="true" />
-                <span>
-                  <strong>Dispatch:</strong> {storeConfig.callNumber}
-                </span>
+                <a href={`tel:${CANONICAL_NAP.phoneE164}`} className="hover:text-orange-400 transition">
+                  <strong>Dispatch:</strong> {CANONICAL_NAP.phoneDisplay}
+                </a>
               </p>
               <p className="flex items-center gap-2">
                 <WhatsAppGlyph className="w-4 h-4 text-[#25D366] shrink-0" />
-                <span>
-                  <strong>WhatsApp:</strong> +{storeConfig.whatsappNumber}
-                </span>
+                <a href={CANONICAL_NAP.whatsappUrl} target="_blank" rel="noopener noreferrer" className="hover:text-orange-400 transition">
+                  <strong>WhatsApp:</strong> {CANONICAL_NAP.phoneDisplay}
+                </a>
               </p>
             </div>
 
@@ -262,17 +271,17 @@ export const Footer: React.FC<FooterProps> = ({
                   <InstagramBadgeIcon className="w-9 h-9" />
                 </a>
                 <a
-                  href={`tel:${callPhone}`}
+                  href={`tel:${CANONICAL_NAP.phoneE164}`}
                   className="rounded-xl hover:scale-105 active:scale-95 transition-transform shadow-sm cursor-pointer"
-                  title={`Call Us: ${callPhone}`}
-                  aria-label={`Call Us at ${callPhone}`}
+                  title={`Call Us: ${CANONICAL_NAP.phoneDisplay}`}
+                  aria-label={`Call Us at ${CANONICAL_NAP.phoneDisplay}`}
                 >
                   <CallBadgeIcon className="w-9 h-9" />
                 </a>
                 <a
-                  href="mailto:mr.vinnu10@gmail.com"
+                  href={`mailto:${CANONICAL_NAP.email}`}
                   className="rounded-xl hover:scale-105 active:scale-95 transition-transform shadow-sm cursor-pointer"
-                  title="Email Us on Gmail (mr.vinnu10@gmail.com)"
+                  title={`Email Us on Gmail (${CANONICAL_NAP.email})`}
                   aria-label="Email Us on Gmail"
                 >
                   <GmailBadgeIcon className="w-9 h-9" />
@@ -299,20 +308,44 @@ export const Footer: React.FC<FooterProps> = ({
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2 text-[11px]">
-            {DELIVERY_AREAS.map((area) => (
-              <button
-                type="button"
-                key={area.name}
-                onClick={onOpenLocationModal}
-                className="p-2 rounded-lg bg-slate-950/80 hover:bg-slate-800/80 border border-slate-800/60 transition cursor-pointer flex flex-col justify-between text-left"
-              >
-                <span className="font-semibold text-slate-200 truncate">{area.name}</span>
-                <span className="text-[10px] text-emerald-400 font-bold flex items-center gap-1 mt-1">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                  {area.timeMins} mins
-                </span>
-              </button>
-            ))}
+            {DELIVERY_AREAS.map((area) => {
+              const matchingZone = DELIVERY_ZONES.find(
+                (z) => area.name.toLowerCase().includes(z.name.toLowerCase())
+              );
+              if (matchingZone && onNavigateZone) {
+                return (
+                  <a
+                    key={area.name}
+                    href={`/delivery/${matchingZone.slug}`}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      onNavigateZone(matchingZone.slug);
+                    }}
+                    className="p-2 rounded-lg bg-slate-950/80 hover:bg-slate-800/80 border border-slate-800/60 hover:border-amber-500/40 transition cursor-pointer flex flex-col justify-between text-left"
+                  >
+                    <span className="font-semibold text-slate-200 truncate">{area.name}</span>
+                    <span className="text-[10px] text-emerald-400 font-bold flex items-center gap-1 mt-1">
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                      {area.timeMins} mins
+                    </span>
+                  </a>
+                );
+              }
+              return (
+                <button
+                  type="button"
+                  key={area.name}
+                  onClick={onOpenLocationModal}
+                  className="p-2 rounded-lg bg-slate-950/80 hover:bg-slate-800/80 border border-slate-800/60 transition cursor-pointer flex flex-col justify-between text-left"
+                >
+                  <span className="font-semibold text-slate-200 truncate">{area.name}</span>
+                  <span className="text-[10px] text-emerald-400 font-bold flex items-center gap-1 mt-1">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                    {area.timeMins} mins
+                  </span>
+                </button>
+              );
+            })}
           </div>
         </div>
 

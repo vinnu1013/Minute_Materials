@@ -2,6 +2,10 @@ import React, { useState } from 'react';
 import { Phone, PhoneCall, X, Clock, CheckCircle2, ShieldCheck, AlertCircle, Navigation, Wrench, User } from 'lucide-react';
 import { StoreSettings, UserRole } from '../types';
 import { fetchCurrentLocationAddress } from '../utils/distance';
+import { CANONICAL_NAP } from '../data/seoContent';
+import { SlidingTabs } from './SlidingTabs';
+import { FormFieldTick } from './FormFieldTick';
+import { SendToSentButton, type SendStatus } from './SendToSentButton';
 
 interface PhoneBookingModalProps {
   isOpen: boolean;
@@ -24,6 +28,7 @@ export const PhoneBookingModal: React.FC<PhoneBookingModalProps> = ({
   const [isLocating, setIsLocating] = useState(false);
   
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [sendStatus, setSendStatus] = useState<SendStatus>('idle');
   const [submitSuccess, setSubmitSuccess] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
 
@@ -56,6 +61,7 @@ export const PhoneBookingModal: React.FC<PhoneBookingModalProps> = ({
     }
 
     setIsSubmitting(true);
+    setSendStatus('sending');
     setErrorMessage('');
 
     try {
@@ -78,10 +84,14 @@ export const PhoneBookingModal: React.FC<PhoneBookingModalProps> = ({
         throw new Error(data.error || 'Failed to request callback.');
       }
 
+      setSendStatus('sent');
+      await new Promise((resolve) => setTimeout(resolve, 600));
       setSubmitSuccess(true);
+      setSendStatus('idle');
       onBookingCreated();
     } catch (err: any) {
       setErrorMessage(err.message || 'Something went wrong.');
+      setSendStatus('idle');
     } finally {
       setIsSubmitting(false);
     }
@@ -108,7 +118,7 @@ export const PhoneBookingModal: React.FC<PhoneBookingModalProps> = ({
               Our trade dispatch manager will call <strong className="text-emerald-700">{plumberPhone}</strong> within <strong className="text-amber-600">3 minutes</strong> to confirm your material list and send express delivery.
             </p>
             <div className="bg-slate-50 border border-slate-200 p-3 rounded-xl text-xs text-slate-600">
-              Emergency Trade Dispatch Hotline: <a href={`tel:${storeSettings.helplineNumber}`} className="text-amber-600 font-bold underline">{storeSettings.helplineNumber}</a>
+              Emergency Trade Dispatch Hotline: <a href={`tel:${CANONICAL_NAP.phoneE164}`} className="text-amber-600 font-bold underline">{CANONICAL_NAP.phoneDisplay}</a>
             </div>
             <button
               onClick={() => {
@@ -137,11 +147,11 @@ export const PhoneBookingModal: React.FC<PhoneBookingModalProps> = ({
               <div className="flex items-center justify-between gap-3">
                 <div>
                   <p className="text-xs text-emerald-800 font-semibold uppercase">Direct Order Hotline</p>
-                  <p className="text-lg font-black text-slate-900">{storeSettings.helplineNumber}</p>
+                  <p className="text-lg font-black text-slate-900">{CANONICAL_NAP.phoneDisplay}</p>
                   <p className="text-[11px] text-slate-600">Speak directly with trade materials dispatcher</p>
                 </div>
                 <a
-                  href={`tel:${storeSettings.helplineNumber}`}
+                  href={`tel:${CANONICAL_NAP.phoneE164}`}
                   className="bg-emerald-600 hover:bg-emerald-500 text-white font-black px-4 py-2.5 rounded-xl text-xs flex items-center gap-2 shadow transition shrink-0"
                 >
                   <Phone className="w-4 h-4 fill-white" /> Call Now
@@ -166,30 +176,32 @@ export const PhoneBookingModal: React.FC<PhoneBookingModalProps> = ({
                 <label className="block text-xs font-bold text-slate-700 mb-1">
                   User Type <span className="text-rose-500">*</span>
                 </label>
-                <div className="grid grid-cols-2 gap-2 mb-3">
-                  <button
-                    type="button"
-                    onClick={() => setUserRole('plumber_electrician')}
-                    className={`py-2 px-3 rounded-lg text-xs font-bold border transition flex items-center justify-center gap-1.5 ${
-                      userRole === 'plumber_electrician'
-                        ? 'bg-emerald-600 text-white border-emerald-500 shadow'
-                        : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
-                    }`}
-                  >
-                    <Wrench className="w-3.5 h-3.5" /> Plumber / Electrician
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setUserRole('customer')}
-                    className={`py-2 px-3 rounded-lg text-xs font-bold border transition flex items-center justify-center gap-1.5 ${
-                      userRole === 'customer'
-                        ? 'bg-emerald-600 text-white border-emerald-500 shadow'
-                        : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
-                    }`}
-                  >
-                    <User className="w-3.5 h-3.5" /> Customer
-                  </button>
-                </div>
+                <SlidingTabs
+                  variant="segmented"
+                  fullWidth
+                  ariaLabel="Select user type"
+                  activeId={userRole}
+                  onChange={setUserRole}
+                  className="mb-3"
+                  items={[
+                    {
+                      id: 'plumber_electrician',
+                      label: (
+                        <>
+                          <Wrench className="w-3.5 h-3.5" /> Plumber / Electrician
+                        </>
+                      ),
+                    },
+                    {
+                      id: 'customer',
+                      label: (
+                        <>
+                          <User className="w-3.5 h-3.5" /> Customer
+                        </>
+                      ),
+                    },
+                  ]}
+                />
               </div>
 
               {userRole === 'customer' && (
@@ -202,27 +214,41 @@ export const PhoneBookingModal: React.FC<PhoneBookingModalProps> = ({
                 <label className="block text-xs font-bold text-slate-700 mb-1">
                   {userRole === 'plumber_electrician' ? 'Plumber / Electrician Phone Number' : 'Customer Phone Number'} <span className="text-rose-500">* (Mandatory)</span>
                 </label>
-                <input
-                  type="tel"
-                  required
-                  placeholder={userRole === 'plumber_electrician' ? 'e.g. +91 8332869926' : 'e.g. +91 9876543210'}
-                  value={plumberPhone}
-                  onChange={(e) => setPlumberPhone(e.target.value)}
-                  className="w-full bg-white border border-slate-300 text-slate-900 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-500 placeholder:text-slate-400 font-mono font-semibold"
-                />
+                <div className="relative">
+                  <input
+                    type="tel"
+                    required
+                    placeholder={userRole === 'plumber_electrician' ? 'e.g. +91 8332869926' : 'e.g. +91 9876543210'}
+                    value={plumberPhone}
+                    onChange={(e) => setPlumberPhone(e.target.value)}
+                    className="w-full bg-white border border-slate-300 text-slate-900 rounded-lg pl-3 pr-10 py-2 text-sm focus:outline-none focus:border-emerald-500 placeholder:text-slate-400 font-mono font-semibold"
+                  />
+                  <FormFieldTick
+                    show={/^[6-9]\d{9}$/.test(plumberPhone.replace(/\D/g, '').slice(-10))}
+                    label="Valid mobile number"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2"
+                  />
+                </div>
               </div>
 
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">
                   Your Name
                 </label>
-                <input
-                  type="text"
-                  placeholder="e.g. Vinnu Contractor"
-                  value={customerName}
-                  onChange={(e) => setCustomerName(e.target.value)}
-                  className="w-full bg-white border border-slate-300 text-slate-900 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-500 placeholder:text-slate-400"
-                />
+                <div className="relative">
+                  <input
+                    type="text"
+                    placeholder="e.g. Vinnu Contractor"
+                    value={customerName}
+                    onChange={(e) => setCustomerName(e.target.value)}
+                    className="w-full bg-white border border-slate-300 text-slate-900 rounded-lg pl-3 pr-10 py-2 text-sm focus:outline-none focus:border-emerald-500 placeholder:text-slate-400"
+                  />
+                  <FormFieldTick
+                    show={customerName.trim().length >= 2}
+                    label="Valid name"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2"
+                  />
+                </div>
               </div>
 
               <div>
@@ -298,19 +324,14 @@ export const PhoneBookingModal: React.FC<PhoneBookingModalProps> = ({
                 >
                   Cancel
                 </button>
-                <button
-                  type="submit"
+                <SendToSentButton
+                  status={sendStatus}
                   disabled={isSubmitting}
-                  className="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-black py-2.5 rounded-xl text-sm transition shadow-lg flex items-center justify-center gap-2"
-                >
-                  {isSubmitting ? (
-                    <span>Requesting...</span>
-                  ) : (
-                    <>
-                      <PhoneCall className="w-4 h-4" /> Request Callback
-                    </>
-                  )}
-                </button>
+                  idleLabel="Request Callback"
+                  sendingLabel="Requesting..."
+                  sentLabel="Callback Requested!"
+                  className="flex-1 py-2.5 text-sm"
+                />
               </div>
             </form>
           </div>

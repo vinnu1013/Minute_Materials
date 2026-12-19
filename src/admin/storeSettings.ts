@@ -27,7 +27,7 @@ export const ADMIN_STORE_SETTINGS: StoreSettings = {
 
   // Top Announcement Banner Text
   activeDeliveryNotice:
-    '🚚 FREE Express Delivery on Orders ₹499+ | Minute Materials LB Nagar & Vanasthalipuram | Call/WhatsApp: 8332869926',
+    '🚚 FREE Express Delivery on Orders ₹499+ | Minute Materials LB Nagar & Vanasthalipuram | Call/WhatsApp: +91 83328 69926',
 
   // Admin Panel Login PIN
   adminPin: '9059236500',
@@ -35,7 +35,7 @@ export const ADMIN_STORE_SETTINGS: StoreSettings = {
   // Main Hub Location & GPS Coordinates (for live distance calculation)
   depotLat: 17.343629,
   depotLng: 78.554161,
-  depotAddress: 'Minute Materials Express Hub',
+  depotAddress: 'Chinthalkunta / LB Nagar Ring Road, Near Vanasthalipuram, Hyderabad, Telangana 500074, India',
 
   // Required Products shown in "All Materials" category ([] = show entire catalog)
   allMaterialsProductIds: [],

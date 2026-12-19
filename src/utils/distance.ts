@@ -1,10 +1,10 @@
 // Distance and Driving Time Calculator
-// Central Hub Depot Location: Latitude 17.34265, Longitude 78.55267 (Hyderabad Central Hub)
+// Central Hub Depot Location: Latitude 17.343629, Longitude 78.554161 (Chinthalkunta / LB Nagar Ring Road Hub)
 
 export const DEPOT_LOCATION = {
-  lat: 17.34265,
-  lng: 78.55267,
-  address: 'Minute Materials Central Hub',
+  lat: 17.343629,
+  lng: 78.554161,
+  address: 'Chinthalkunta / LB Nagar Ring Road, Near Vanasthalipuram, Hyderabad, Telangana 500074, India',
   city: 'Hyderabad'
 };
 

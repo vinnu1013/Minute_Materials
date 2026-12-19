@@ -37,6 +37,9 @@ import {
   isDetailPageCategory,
   getProductGalleryImages,
 } from '../data/categories';
+import { getCategorySeoInfo } from '../utils/seoMeta';
+import { CANONICAL_NAP } from '../data/seoContent';
+import { flyToBasket } from '../utils/basketFly';
 
 interface ProductCatalogProps {
   products: Product[];
@@ -210,6 +213,7 @@ const CatalogCardAutoImage: React.FC<{
   };
 
   const [isGalleryExpanded, setIsGalleryExpanded] = useState(false);
+  const [loadedSrcs, setLoadedSrcs] = useState<Record<string, boolean>>({});
 
   if (visibleImages.length === 0) {
     return (
@@ -229,24 +233,32 @@ const CatalogCardAutoImage: React.FC<{
   if (visibleImages.length <= 1 || (!isGalleryExpanded && idx === 0)) {
     const activeIdx = idx % visibleImages.length;
     const singleSrc = visibleImages[activeIdx];
+    const isSingleLoaded = Boolean(loadedSrcs[singleSrc]);
     if (visibleImages.length <= 1) {
       return (
-        <img
-          src={singleSrc}
-          alt={alt}
-          width={300}
-          height={300}
-          loading="lazy"
-          decoding="async"
-          draggable={false}
-          onError={() => setFailedUrls((prev) => ({ ...prev, [singleSrc]: true }))}
-          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-        />
+        <div className={`relative w-full h-full ${isSingleLoaded ? '' : 'mm-shimmer'}`}>
+          <img
+            src={singleSrc}
+            alt={alt}
+            width={300}
+            height={300}
+            loading="lazy"
+            decoding="async"
+            draggable={false}
+            onLoad={() => setLoadedSrcs((prev) => (prev[singleSrc] ? prev : { ...prev, [singleSrc]: true }))}
+            onError={() => setFailedUrls((prev) => ({ ...prev, [singleSrc]: true }))}
+            className={`w-full h-full object-cover group-hover:scale-105 transition-all duration-300 ${
+              isSingleLoaded ? 'opacity-100' : 'opacity-0'
+            }`}
+          />
+        </div>
       );
     }
     return (
       <div
-        className="relative w-full h-full overflow-hidden touch-pan-y select-none"
+        className={`relative w-full h-full overflow-hidden touch-pan-y select-none ${
+          isSingleLoaded ? '' : 'mm-shimmer'
+        }`}
         onMouseEnter={() => setIsGalleryExpanded(true)}
         onTouchStart={(e) => {
           setIsGalleryExpanded(true);
@@ -264,8 +276,11 @@ const CatalogCardAutoImage: React.FC<{
           loading="lazy"
           decoding="async"
           draggable={false}
+          onLoad={() => setLoadedSrcs((prev) => (prev[singleSrc] ? prev : { ...prev, [singleSrc]: true }))}
           onError={() => setFailedUrls((prev) => ({ ...prev, [singleSrc]: true }))}
-          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+          className={`w-full h-full object-cover group-hover:scale-105 transition-all duration-300 ${
+            isSingleLoaded ? 'opacity-100' : 'opacity-0'
+          }`}
         />
         <div
           className="absolute bottom-1 right-1 flex items-center gap-0.5 bg-white/85 px-1 py-0.5 rounded-full shadow-2xs z-10"
@@ -421,6 +436,7 @@ export const ProductCatalog: React.FC<ProductCatalogProps> = ({
   const [priceRange, setPriceRange] = useState<'all' | 'under_50' | '50_200' | '200_500' | 'above_500'>('all');
   const [showFullAllCatalog, setShowFullAllCatalog] = useState(false);
   const [visibleLimit, setVisibleLimit] = useState(15);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
 
   const requiredAllIds = useMemo(
     () => (storeSettings?.allMaterialsProductIds || []).filter(Boolean),
@@ -508,8 +524,9 @@ export const ProductCatalog: React.FC<ProductCatalogProps> = ({
     }
   };
 
-  const handleAddWithFeedback = (product: Product) => {
+  const handleAddWithFeedback = (product: Product, sourceEl?: HTMLElement | null) => {
     onAddToCart(product, 1);
+    flyToBasket(sourceEl, product.image);
     if (addedTimeoutsRef.current[product.id]) {
       window.clearTimeout(addedTimeoutsRef.current[product.id]);
     }
@@ -962,14 +979,29 @@ export const ProductCatalog: React.FC<ProductCatalogProps> = ({
   const hasMoreGroups = sortedGroups.length > displayedGroups.length;
 
   const categoryTitle = getCategoryDisplayName(activeCategory, categories);
+  const activeCatSeo =
+    activeCategory !== 'all'
+      ? getCategorySeoInfo(activeCategory, categories, products)
+      : null;
 
   return (
     <section id="product-catalog" aria-labelledby="catalog" className="w-full px-2 sm:px-4 lg:px-6 py-4 sm:py-6">
-      <h2 id="catalog" className="sr-only">
-        {activeCategory === 'all'
-          ? 'Plumbing, Electrical, Fans & Lights Catalog'
-          : `${categoryTitle} Catalog`}
-      </h2>
+      {activeCatSeo ? (
+        <div className="mb-3 rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-2.5 sm:px-4 sm:py-3">
+          <h1 id="catalog" className="text-base sm:text-lg font-black text-slate-900 tracking-tight leading-snug">
+            {activeCatSeo.isEmpty
+              ? `${categoryTitle} — Coming Soon`
+              : `${categoryTitle} Materials in LB Nagar, Hyderabad`}
+          </h1>
+          <p className="text-xs sm:text-[13px] text-slate-600 mt-1 leading-relaxed max-w-4xl">
+            {activeCatSeo.intro}
+          </p>
+        </div>
+      ) : (
+        <h2 id="catalog" className="sr-only">
+          Plumbing, Electrical, Hardware &amp; Tools Catalog
+        </h2>
+      )}
 
       {/* Compact Filter Toggle & Sort Controls */}
       <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2 mb-3">
@@ -1269,16 +1301,27 @@ export const ProductCatalog: React.FC<ProductCatalogProps> = ({
           <h3 className="text-base sm:text-lg font-bold text-slate-900">
             {searchTerm || hasActiveFilters
               ? 'No materials match your current filter'
-              : `No materials added in ${categoryTitle}${
-                  selectedSubcategory !== 'all' ? ` · ${selectedSubcategory}` : ''
-                } yet`}
+              : `Coming soon — Order ${categoryTitle} via WhatsApp slip`}
           </h3>
-          <p className="text-xs text-slate-500 max-w-md mx-auto">
+          <p className="text-xs sm:text-sm text-slate-600 max-w-md mx-auto leading-relaxed">
             {searchTerm || hasActiveFilters
               ? 'Try searching for broader terms or reset your selected filters.'
-              : 'Browse another category or contact our dispatch helpline for immediate stock availability.'}
+              : `${categoryTitle} items are being added to our online catalog. Send your required model, size, or photo slip on WhatsApp (${CANONICAL_NAP.phoneDisplay}) for instant stock check and 15–30 min Hyderabad dispatch.`}
           </p>
-          <div className="flex items-center justify-center gap-2 pt-1 flex-wrap">
+          <div className="flex items-center justify-center gap-2.5 pt-1 flex-wrap">
+            {!searchTerm && !hasActiveFilters && activeCategory !== 'all' && (
+              <a
+                href={`${CANONICAL_NAP.whatsappUrl}?text=${encodeURIComponent(
+                  `Hi Minute Materials, I want to order ${categoryTitle} items via slip. Please check availability.`
+                )}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 py-2 rounded-lg text-xs transition shadow-xs inline-flex items-center gap-1.5"
+              >
+                <MessageSquare className="w-3.5 h-3.5" />
+                Order via WhatsApp Slip
+              </a>
+            )}
             <button
               type="button"
               onClick={() => {
@@ -1288,7 +1331,7 @@ export const ProductCatalog: React.FC<ProductCatalogProps> = ({
               }}
               className="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold px-4 py-2 rounded-lg text-xs transition shadow-xs cursor-pointer"
             >
-              View All Materials
+              Browse In-Stock Materials
             </button>
             {isAdmin && onQuickEditPrice && (
               <button
@@ -1735,10 +1778,13 @@ export const ProductCatalog: React.FC<ProductCatalogProps> = ({
                           </span>
                           <button
                             type="button"
-                            onClick={() => onAddToCart(product, 1)}
+                            onClick={(e) => {
+                              onAddToCart(product, 1);
+                              flyToBasket(e.currentTarget, displayImage || product.image);
+                            }}
                             disabled={product.stockStatus === 'out_of_stock'}
                             aria-label={`Increase quantity for ${product.name}`}
-                            className="w-6 h-6 sm:w-7.5 sm:h-7.5 rounded bg-amber-500 hover:bg-amber-400 text-slate-950 flex items-center justify-center font-extrabold transition disabled:opacity-40 cursor-pointer"
+                            className="btn-squeeze w-6 h-6 sm:w-7.5 sm:h-7.5 rounded bg-amber-500 hover:bg-amber-400 text-slate-950 flex items-center justify-center font-extrabold transition disabled:opacity-40 cursor-pointer"
                           >
                             <Plus className="w-2.5 h-2.5 sm:w-3 sm:h-3 stroke-[3]" />
                           </button>
@@ -1746,9 +1792,9 @@ export const ProductCatalog: React.FC<ProductCatalogProps> = ({
                       ) : (
                         <button
                           type="button"
-                          onClick={() => handleAddWithFeedback(product)}
+                          onClick={(e) => handleAddWithFeedback(product, e.currentTarget)}
                           disabled={product.stockStatus === 'out_of_stock'}
-                          className={`w-full sm:w-auto h-7 sm:h-9 px-2 sm:px-3.5 rounded-md sm:rounded-lg text-[10px] sm:text-xs font-black flex items-center justify-center gap-1 sm:gap-1.5 transition shadow-xs cursor-pointer ${
+                          className={`btn-squeeze w-full sm:w-auto h-7 sm:h-9 px-2 sm:px-3.5 rounded-md sm:rounded-lg text-[10px] sm:text-xs font-black flex items-center justify-center gap-1 sm:gap-1.5 transition shadow-xs cursor-pointer ${
                             isAdded
                               ? 'bg-emerald-600 text-white'
                               : product.stockStatus === 'out_of_stock'
@@ -1757,7 +1803,7 @@ export const ProductCatalog: React.FC<ProductCatalogProps> = ({
                           }`}
                         >
                           {isAdded ? (
-                            <Check className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+                            <Check className="w-3 h-3 sm:w-3.5 sm:h-3.5 animate-tick-pop" />
                           ) : (
                             <ShoppingCart className="w-3 h-3 sm:w-3.5 sm:h-3.5 stroke-[2.5]" />
                           )}
@@ -1772,14 +1818,43 @@ export const ProductCatalog: React.FC<ProductCatalogProps> = ({
           })}
           </div>
 
+          {isLoadingMore && (
+            <div
+              aria-hidden="true"
+              className="grid grid-cols-3 lg:grid-cols-5 gap-1.5 sm:gap-3.5 lg:gap-4 mt-3 sm:mt-4"
+            >
+              {Array.from({ length: 5 }).map((_, i) => (
+                <div
+                  key={`shimmer-${i}`}
+                  className="bg-white border border-slate-200/70 rounded-lg sm:rounded-xl p-1.5 sm:p-3 space-y-2"
+                >
+                  <div className="aspect-square rounded-md sm:rounded-lg mm-shimmer" />
+                  <div className="h-2.5 w-2/3 rounded mm-shimmer" />
+                  <div className="h-3.5 w-full rounded mm-shimmer" />
+                  <div className="flex items-center justify-between pt-1">
+                    <div className="h-4 w-1/3 rounded mm-shimmer" />
+                    <div className="h-7 w-14 rounded-md mm-shimmer" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
           {hasMoreGroups && (
             <div className="mt-6 sm:mt-8 flex justify-center">
               <button
                 type="button"
-                onClick={() => setVisibleLimit((prev) => prev + 30)}
-                className="px-6 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs sm:text-sm shadow-sm transition cursor-pointer"
+                disabled={isLoadingMore}
+                onClick={() => {
+                  setIsLoadingMore(true);
+                  window.setTimeout(() => {
+                    setVisibleLimit((prev) => prev + 30);
+                    setIsLoadingMore(false);
+                  }, 220);
+                }}
+                className="btn-squeeze px-6 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:opacity-70 text-white font-bold text-xs sm:text-sm shadow-sm transition cursor-pointer"
               >
-                Load More Materials
+                {isLoadingMore ? 'Loading Materials...' : 'Load More Materials'}
               </button>
             </div>
           )}

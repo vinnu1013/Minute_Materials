@@ -2,42 +2,105 @@ User-agent: *
 Allow: /
 Disallow: /api/
 Disallow: /admin
+Disallow: /cart
+Disallow: /checkout
 
 User-agent: Googlebot
 Allow: /
+Disallow: /api/
+Disallow: /admin
+Disallow: /cart
+Disallow: /checkout
 
 User-agent: Googlebot-Image
 Allow: /
+Disallow: /api/
+Disallow: /admin
+
+User-agent: Bingbot
+Allow: /
+Disallow: /api/
+Disallow: /admin
+Disallow: /cart
+Disallow: /checkout
 
 User-agent: OAI-SearchBot
 Allow: /
+Disallow: /api/
+Disallow: /admin
+Disallow: /cart
+Disallow: /checkout
 
 User-agent: ChatGPT-User
 Allow: /
+Disallow: /api/
+Disallow: /admin
+Disallow: /cart
+Disallow: /checkout
 
 User-agent: GPTBot
 Allow: /
+Disallow: /api/
+Disallow: /admin
+Disallow: /cart
+Disallow: /checkout
 
 User-agent: ClaudeBot
 Allow: /
+Disallow: /api/
+Disallow: /admin
+Disallow: /cart
+Disallow: /checkout
 
 User-agent: Claude-User
 Allow: /
+Disallow: /api/
+Disallow: /admin
+Disallow: /cart
+Disallow: /checkout
 
 User-agent: Claude-SearchBot
 Allow: /
+Disallow: /api/
+Disallow: /admin
+Disallow: /cart
+Disallow: /checkout
 
 User-agent: PerplexityBot
 Allow: /
+Disallow: /api/
+Disallow: /admin
+Disallow: /cart
+Disallow: /checkout
 
 User-agent: Perplexity-User
 Allow: /
+Disallow: /api/
+Disallow: /admin
+Disallow: /cart
+Disallow: /checkout
+
+User-agent: Google-Extended
+Allow: /
+Disallow: /api/
+Disallow: /admin
+Disallow: /cart
+Disallow: /checkout
 
 User-agent: Applebot
 Allow: /
+Disallow: /api/
+Disallow: /admin
+Disallow: /cart
+Disallow: /checkout
 
 User-agent: DuckAssistBot
 Allow: /
+Disallow: /api/
+Disallow: /admin
+Disallow: /cart
+Disallow: /checkout
 
 Sitemap: https://www.minutematerials.online/sitemap.xml
 # LLMs Summary: https://www.minutematerials.online/llms.txt
+# LLMs Full Catalog: https://www.minutematerials.online/llms-full.txt

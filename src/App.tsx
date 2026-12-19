@@ -15,12 +15,22 @@ import { DeliveryAreasModal } from './components/DeliveryAreasModal';
 import { CompanyPages, CompanyPageId } from './components/CompanyPages';
 import { ProductDetailPage } from './components/ProductDetailPage';
 import { HomeAeoGeoGuide } from './components/HomeAeoGeoGuide';
+import { DeliveryZonePage } from './components/DeliveryZonePage';
 import { registerWebMcpTools } from './utils/webmcp';
 import { initGlobalClickFeedback } from './utils/clickFeedback';
-import { ROUTE_META, PAGE_PATHS, resolvePageFromPath, SITE_URL } from './utils/seoMeta';
+import {
+  DEFAULT_ROBOTS,
+  NOINDEX_FOLLOW_ROBOTS,
+  ROUTE_META,
+  PAGE_PATHS,
+  SITE_URL,
+  getCategorySeoInfo,
+  getDeliveryZoneMeta,
+  resolvePageFromPath,
+} from './utils/seoMeta';
+import { getDeliveryZoneBySlug, resolveDeliveryZoneFromPath } from './data/deliveryZones';
 
 import { Product, CartItem, Booking, StoreSettings, CategoryConfig, VisualSearchAttachments } from './types';
-import { getCategoryDisplayName } from './data/categories';
 import { generateDirectWhatsAppChatUrl, openDirectWhatsAppChat } from './utils/whatsapp';
 import {
   ADMIN_STORE_SETTINGS,
@@ -34,12 +44,12 @@ import {
   computeProductsHashMap,
   getCodeConfigSignature,
 } from './admin/compiledCatalog';
-import { groupProductsByBaseName } from './utils/productGrouping';
-import { ShoppingCart } from 'lucide-react';
+import { groupProductsByBaseName, getProductGroupKey } from './utils/productGrouping';
 import { WhatsAppDancingAnimeIcon } from './components/BrandIcons';
 
 function resolveProductIdFromPath(pathname: string): string | null {
-  const match = (pathname || '').match(/^\/product\/([^/?#]+)/i);
+  const cleanPath = (pathname || '').split('?')[0].split('#')[0];
+  const match = cleanPath.match(/^\/product\/([^/?#]+)/i);
   if (match && match[1]) {
     try {
       return decodeURIComponent(match[1]);
@@ -48,6 +58,18 @@ function resolveProductIdFromPath(pathname: string): string | null {
     }
   }
   return null;
+}
+
+function resolveCategoryFromUrl(urlOrSearch?: string): string {
+  if (!urlOrSearch) return 'all';
+  const queryPart = urlOrSearch.includes('?') ? urlOrSearch.split('?')[1].split('#')[0] : urlOrSearch;
+  try {
+    const params = new URLSearchParams(queryPart);
+    const cat = params.get('category');
+    return cat && cat.trim() ? cat.trim().toLowerCase() : 'all';
+  } catch {
+    return 'all';
+  }
 }
 
 interface AppProps {
@@ -124,9 +146,6 @@ export default function App({ initialPath }: AppProps = {}) {
 
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
-  const [isCartAnimating, setIsCartAnimating] = useState(false);
-  const [isHeaderCartVisible, setIsHeaderCartVisible] = useState(true);
-  const cartAnimationTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const [activeBookingModal, setActiveBookingModal] = useState<
     'cart_delivery' | 'phone_callback' | 'image_upload' | 'whatsapp_order' | 'technician_booking' | null
   >(null);
@@ -155,66 +174,31 @@ export default function App({ initialPath }: AppProps = {}) {
   }, [isAnyModalActive]);
 
   const resolvedBootPath =
-    initialPath ?? (typeof window !== 'undefined' ? window.location.pathname : '/');
+    initialPath ??
+    (typeof window !== 'undefined'
+      ? `${window.location.pathname}${window.location.search}`
+      : '/');
+  const resolvedBootPathname = resolvedBootPath.split('?')[0].split('#')[0] || '/';
 
   const [searchTerm, setSearchTerm] = useState('');
-  const [activeCategory, setActiveCategory] = useState('all');
+  const [activeCategory, setActiveCategory] = useState(() =>
+    resolveCategoryFromUrl(resolvedBootPath)
+  );
   const [activeSubcategory, setActiveSubcategory] = useState('all');
   const [selectedProductId, setSelectedProductId] = useState<string | null>(() =>
-    resolveProductIdFromPath(resolvedBootPath)
+    resolveProductIdFromPath(resolvedBootPathname)
+  );
+  const [activeDeliveryZoneSlug, setActiveDeliveryZoneSlug] = useState<string | null>(() =>
+    resolveDeliveryZoneFromPath(resolvedBootPathname)
   );
   const [adminInitialEditProduct, setAdminInitialEditProduct] = useState<Product | null>(null);
   const [activePage, setActivePage] = useState<CompanyPageId>(() =>
-    resolvePageFromPath(resolvedBootPath)
+    resolvePageFromPath(resolvedBootPathname)
   );
-
-  // Track whether the Header View Cart button is visible in the viewport
-  useEffect(() => {
-    if (isAdmin) {
-      setIsHeaderCartVisible(true);
-      return;
-    }
-
-    const target = document.getElementById('header-view-cart-btn');
-    if (!target) {
-      setIsHeaderCartVisible(false);
-      return;
-    }
-
-    const updateVisibilityFromRect = () => {
-      const rect = target.getBoundingClientRect();
-      const visible = rect.bottom > 8 && rect.top < window.innerHeight && rect.width > 0;
-      setIsHeaderCartVisible(visible);
-    };
-
-    updateVisibilityFromRect();
-
-    let observer: IntersectionObserver | null = null;
-    if (typeof IntersectionObserver !== 'undefined') {
-      observer = new IntersectionObserver(
-        (entries) => {
-          const entry = entries[0];
-          if (entry) {
-            setIsHeaderCartVisible(entry.isIntersecting);
-          }
-        },
-        { threshold: 0.05 }
-      );
-      observer.observe(target);
-    }
-
-    window.addEventListener('scroll', updateVisibilityFromRect, { passive: true });
-    window.addEventListener('resize', updateVisibilityFromRect, { passive: true });
-
-    return () => {
-      if (observer) observer.disconnect();
-      window.removeEventListener('scroll', updateVisibilityFromRect);
-      window.removeEventListener('resize', updateVisibilityFromRect);
-    };
-  }, [isAdmin, activePage, selectedProductId]);
 
   const handleOpenProductDetail = (targetProduct: Product) => {
     if (!targetProduct || !targetProduct.id) return;
+    setActiveDeliveryZoneSlug(null);
     setSelectedProductId(targetProduct.id);
     setActivePage('home');
     if (isAdmin) {
@@ -229,8 +213,25 @@ export default function App({ initialPath }: AppProps = {}) {
     }
   };
 
+  const handleNavigateDeliveryZone = (slug: string) => {
+    setSelectedProductId(null);
+    setActivePage('home');
+    setActiveDeliveryZoneSlug(slug);
+    if (isAdmin) {
+      setIsAdmin(false);
+    }
+    if (typeof window !== 'undefined') {
+      const targetUrl = `/delivery/${slug}`;
+      if (window.location.pathname !== targetUrl) {
+        window.history.pushState(null, '', targetUrl);
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
   const handleNavigatePage = (page: CompanyPageId, skipScroll = false) => {
     setSelectedProductId(null);
+    setActiveDeliveryZoneSlug(null);
     setActivePage(page);
     if (isAdmin) {
       setIsAdmin(false);
@@ -246,7 +247,7 @@ export default function App({ initialPath }: AppProps = {}) {
     }
   };
 
-  // Check URL route for /admin, /product/:id, and Company subpages
+  // Check URL route for /admin, /delivery/:area, /product/:id, and Company subpages
   useEffect(() => {
     const syncRouteFromUrl = () => {
       const path = window.location.pathname.toLowerCase();
@@ -265,8 +266,17 @@ export default function App({ initialPath }: AppProps = {}) {
         return;
       }
 
+      const zoneSlug = resolveDeliveryZoneFromPath(window.location.pathname);
+      if (zoneSlug) {
+        setActiveDeliveryZoneSlug(zoneSlug);
+        setSelectedProductId(null);
+        setActivePage('home');
+        return;
+      }
+
       const prodId = resolveProductIdFromPath(window.location.pathname);
       if (prodId) {
+        setActiveDeliveryZoneSlug(null);
         setSelectedProductId(prodId);
         setActivePage('home');
         return;
@@ -282,6 +292,7 @@ export default function App({ initialPath }: AppProps = {}) {
         setActiveCategory(catParam.trim().toLowerCase());
       }
 
+      setActiveDeliveryZoneSlug(null);
       setSelectedProductId(null);
       setActivePage(resolvePageFromPath(window.location.pathname));
     };
@@ -481,12 +492,6 @@ export default function App({ initialPath }: AppProps = {}) {
       console.warn('Only catalog-listed products can be added to the cart.');
       return;
     }
-
-    setIsCartAnimating(true);
-    if (cartAnimationTimeoutRef.current) clearTimeout(cartAnimationTimeoutRef.current);
-    cartAnimationTimeoutRef.current = setTimeout(() => {
-      setIsCartAnimating(false);
-    }, 5000);
 
     setCart(prev => {
       const existing = prev.find(item => item && item.product && item.product.id === product.id);
@@ -849,29 +854,64 @@ export default function App({ initialPath }: AppProps = {}) {
 
   const cartTotalItems = cart.reduce((sum, item) => sum + (item?.quantity || 0), 0);
 
+  const activeDeliveryZone = activeDeliveryZoneSlug
+    ? getDeliveryZoneBySlug(activeDeliveryZoneSlug) || null
+    : null;
+
   const selectedProduct = selectedProductId
     ? products.find((p) => p.id === selectedProductId) || null
     : null;
 
+  const canonicalProduct = selectedProduct
+    ? (() => {
+        const key = getProductGroupKey(selectedProduct);
+        const siblings = products.filter((p) => getProductGroupKey(p) === key);
+        if (siblings.length <= 1) return selectedProduct;
+        return (
+          siblings.find((s) => s.stockStatus !== 'out_of_stock' && Number(s.price) > 0) ||
+          siblings[0] ||
+          selectedProduct
+        );
+      })()
+    : null;
+
+  const activeCategorySeo =
+    !selectedProduct && !activeDeliveryZone && activePage === 'home' && activeCategory !== 'all'
+      ? getCategorySeoInfo(activeCategory, categories, products)
+      : null;
+
+  const zoneMeta = activeDeliveryZone ? getDeliveryZoneMeta(activeDeliveryZone.slug) : null;
   const routeMeta = ROUTE_META[activePage] || ROUTE_META.home;
 
   const pageTitle = selectedProduct
     ? `${selectedProduct.name.slice(0, 38)} | Minute Materials`
-    : activePage !== 'home'
-    ? routeMeta.title
-    : activeCategory && activeCategory !== 'all'
-    ? `${getCategoryDisplayName(activeCategory, categories)} in LB Nagar | Minute Materials`
+    : zoneMeta
+    ? zoneMeta.title
+    : activeCategorySeo
+    ? activeCategorySeo.title
     : routeMeta.title;
 
   const pageDescription = selectedProduct
-    ? `Buy ${selectedProduct.name} online at Minute Materials with 10–15 minute express delivery across LB Nagar, Vanasthalipuram & nearby areas.`
-    : activePage !== 'home'
-    ? routeMeta.description
+    ? `Buy ${selectedProduct.name} online at Minute Materials with 15–30 minute express delivery across LB Nagar, Vanasthalipuram & Hyderabad.`
+    : zoneMeta
+    ? zoneMeta.description
+    : activeCategorySeo
+    ? activeCategorySeo.description
     : routeMeta.description;
 
-  const canonicalUrl = selectedProduct
-    ? `${SITE_URL}/product/${encodeURIComponent(selectedProduct.id)}`
+  const canonicalUrl = canonicalProduct
+    ? `${SITE_URL}/product/${encodeURIComponent(canonicalProduct.id)}`
+    : zoneMeta
+    ? `${SITE_URL}${zoneMeta.canonicalPath}`
+    : activeCategorySeo
+    ? `${SITE_URL}${activeCategorySeo.canonicalPath}`
     : `${SITE_URL}${routeMeta.canonicalPath}`;
+
+  const pageRobots = selectedProductId && !selectedProduct
+    ? NOINDEX_FOLLOW_ROBOTS
+    : activeCategorySeo
+    ? activeCategorySeo.robots
+    : DEFAULT_ROBOTS;
 
   // Sync document head tags in place without creating duplicate nodes
   useEffect(() => {
@@ -884,6 +924,9 @@ export default function App({ initialPath }: AppProps = {}) {
     };
 
     setMeta('meta[name="description"]', pageDescription);
+    setMeta('meta[name="robots"]', pageRobots);
+    setMeta('meta[name="googlebot"]', pageRobots);
+    setMeta('meta[name="bingbot"]', pageRobots);
     setMeta('meta[property="og:title"]', pageTitle);
     setMeta('meta[property="og:description"]', pageDescription);
     setMeta('meta[property="og:url"]', canonicalUrl);
@@ -892,7 +935,7 @@ export default function App({ initialPath }: AppProps = {}) {
 
     const canonicalEl = document.querySelector('link[rel="canonical"]');
     if (canonicalEl) canonicalEl.setAttribute('href', canonicalUrl);
-  }, [pageTitle, pageDescription, canonicalUrl]);
+  }, [pageTitle, pageDescription, pageRobots, canonicalUrl]);
 
   return (
     <div className="min-h-screen bg-white font-sans text-slate-900 flex flex-col justify-between selection:bg-amber-500 selection:text-slate-950 pb-20 sm:pb-0 overflow-x-clip">
@@ -1007,6 +1050,21 @@ export default function App({ initialPath }: AppProps = {}) {
               }}
             />
           </main>
+        ) : activeDeliveryZone ? (
+          <main id="main-content" key={`zone-${activeDeliveryZone.slug}`} className="animate-view-enter">
+            <DeliveryZonePage
+              zone={activeDeliveryZone}
+              onNavigateHome={() => handleNavigatePage('home')}
+              onNavigateZone={handleNavigateDeliveryZone}
+              onSelectCatalogCategory={(cat, query = '') => {
+                setActiveCategory(cat);
+                setActiveSubcategory('all');
+                setSearchTerm(query);
+                handleNavigatePage('home');
+              }}
+              onOpenSlipModal={() => setActiveBookingModal('image_upload')}
+            />
+          </main>
         ) : activePage !== 'home' ? (
           <main id="main-content" key={`page-${activePage}`} className="animate-view-enter">
             <CompanyPages
@@ -1030,15 +1088,11 @@ export default function App({ initialPath }: AppProps = {}) {
           </main>
         ) : (
           <main id="main-content" key="page-home" className="animate-view-enter">
-            {/* Hero Banner (shown on All Materials home view, hidden when a specific category is selected) */}
-            {activeCategory === 'all' ? (
+            {/* Hero Banner (shown on All Materials home view; active category renders its own visible H1 + intro) */}
+            {activeCategory === 'all' && (
               <div className="animate-view-enter">
                 <HeroBanner />
               </div>
-            ) : (
-              <h1 className="sr-only">
-                {getCategoryDisplayName(activeCategory, categories)} — Minute Materials
-              </h1>
             )}
 
             {/* Product Catalog */}
@@ -1066,9 +1120,10 @@ export default function App({ initialPath }: AppProps = {}) {
               onSelectProduct={handleOpenProductDetail}
             />
 
-            {/* AEO / GEO / Voice-Ready Buying Guide, Comparison Table & Visible FAQs */}
+            {/* AEO / GEO / Voice-Ready Buying Guide, Comparison Table & Zone Links */}
             <HomeAeoGeoGuide
               onNavigatePage={handleNavigatePage}
+              onNavigateZone={handleNavigateDeliveryZone}
               onSelectCategory={(cat) => {
                 setActiveCategory(cat);
                 setActiveSubcategory('all');
@@ -1083,6 +1138,7 @@ export default function App({ initialPath }: AppProps = {}) {
       {/* Comprehensive Custom Jobsite Footer */}
       <Footer
         categories={categories}
+        onNavigateZone={handleNavigateDeliveryZone}
         onSelectCategory={(cat) => {
           const normalized = cat.toLowerCase();
           setActiveCategory(normalized);
@@ -1112,7 +1168,7 @@ export default function App({ initialPath }: AppProps = {}) {
         }}
       />
 
-      {/* Bottom-Right Floating Stack: Always-visible WhatsApp above conditional View Cart (shown when header View Cart scrolls out of view) */}
+      {/* Bottom-Right Floating WhatsApp Button */}
       {!isAdmin && !isCartOpen && !isCheckoutOpen && (
         <div
           className={`fixed right-2 sm:right-6 z-40 flex flex-col items-end gap-1.5 sm:gap-2 ${
@@ -1145,27 +1201,6 @@ export default function App({ initialPath }: AppProps = {}) {
               </span>
             </span>
           </a>
-
-          {!isHeaderCartVisible && (
-            <div className={isCartAnimating ? 'animate-bounce' : 'animate-view-enter'}>
-              <button
-                type="button"
-                onClick={() => setIsCartOpen(true)}
-                className="bg-amber-500 hover:bg-amber-400 text-slate-950 font-black px-4 sm:px-5 py-2.5 sm:py-3 rounded-xl shadow-2xl flex items-center gap-2 border-2 border-amber-300 transition-all duration-200 hover:scale-105 active:scale-95 group text-xs sm:text-sm cursor-pointer"
-                title="Open View Cart"
-              >
-                <div className="relative flex items-center gap-1">
-                  <ShoppingCart className="w-4 h-4 sm:w-5 sm:h-5 fill-slate-950 stroke-slate-950" />
-                  {cartTotalItems > 0 && (
-                    <span className="bg-white text-slate-900 font-black text-[9px] sm:text-[10px] min-w-[18px] h-4.5 px-1 rounded-full flex items-center justify-center border border-amber-600/30 shadow-xs">
-                      {cartTotalItems}
-                    </span>
-                  )}
-                </div>
-                <span className="font-black tracking-tight whitespace-nowrap">View Cart →</span>
-              </button>
-            </div>
-          )}
         </div>
       )}
 
@@ -1265,7 +1300,7 @@ export default function App({ initialPath }: AppProps = {}) {
         storeSettings={storeSettings}
       />
 
-      {/* 8. Mobile Bottom Navigation */}
+      {/* 7. Mobile Bottom Navigation */}
       <MobileBottomNav
         cartCount={cartTotalItems}
         onOpenCart={() => setIsCartOpen(true)}

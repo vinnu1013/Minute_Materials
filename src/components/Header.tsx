@@ -163,10 +163,86 @@ export const Header: React.FC<HeaderProps> = ({
 
   const searchContainerRef = useRef<HTMLFormElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const noticeBarRef = useRef<HTMLDivElement>(null);
+  const topBarRef = useRef<HTMLDivElement>(null);
+  const catAnchorRef = useRef<HTMLSpanElement>(null);
+  const catBarRef = useRef<HTMLDivElement>(null);
+  const [isTopBarFixed, setIsTopBarFixed] = useState(false);
+  const [isCatBarFixed, setIsCatBarFixed] = useState(false);
+  const [topBarHeight, setTopBarHeight] = useState(0);
+  const [catBarHeight, setCatBarHeight] = useState(0);
   const [isAllCategoriesOpen, setIsAllCategoriesOpen] = useState(false);
   const allCategoriesRef = useRef<HTMLDivElement>(null);
+  const catNavRef = useRef<HTMLElement | null>(null);
+  const catLinkRefs = useRef<Record<string, HTMLAnchorElement | null>>({});
+  const [catIndicator, setCatIndicator] = useState<{ left: number; width: number; ready: boolean }>({
+    left: 0,
+    width: 0,
+    ready: false,
+  });
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+
+    const updateFixedState = () => {
+      const noticeHeight = noticeBarRef.current?.offsetHeight || 0;
+      const topH = topBarRef.current?.offsetHeight || 0;
+      const catH = catBarRef.current?.offsetHeight || 0;
+
+      if (topH > 0) setTopBarHeight(topH);
+      if (catH > 0) setCatBarHeight(catH);
+
+      const shouldFixTop = window.scrollY > noticeHeight;
+      setIsTopBarFixed(shouldFixTop);
+
+      const anchorRect = catAnchorRef.current?.getBoundingClientRect();
+      const shouldFixCat = Boolean(anchorRect && anchorRect.top <= topH);
+      setIsCatBarFixed(shouldFixCat);
+
+      document.documentElement.style.scrollPaddingTop = `${topH + catH + 12}px`;
+    };
+
+    updateFixedState();
+
+    let ro: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      ro = new ResizeObserver(updateFixedState);
+      if (noticeBarRef.current) ro.observe(noticeBarRef.current);
+      if (topBarRef.current) ro.observe(topBarRef.current);
+      if (catBarRef.current) ro.observe(catBarRef.current);
+    }
+
+    window.addEventListener('scroll', updateFixedState, { passive: true });
+    window.addEventListener('resize', updateFixedState, { passive: true });
+
+    return () => {
+      if (ro) ro.disconnect();
+      window.removeEventListener('scroll', updateFixedState);
+      window.removeEventListener('resize', updateFixedState);
+      document.documentElement.style.scrollPaddingTop = '';
+    };
+  }, []);
 
   const navCategories = categories && categories.length > 0 ? categories : DEFAULT_CATEGORIES;
+
+  useEffect(() => {
+    const updateIndicator = () => {
+      const key = (activeCategory || '').toLowerCase();
+      const el = catLinkRefs.current[key];
+      if (!el || !catNavRef.current) {
+        setCatIndicator((prev) => (prev.ready ? { ...prev, ready: false } : prev));
+        return;
+      }
+      setCatIndicator({
+        left: el.offsetLeft,
+        width: el.offsetWidth,
+        ready: true,
+      });
+    };
+    updateIndicator();
+    window.addEventListener('resize', updateIndicator);
+    return () => window.removeEventListener('resize', updateIndicator);
+  }, [activeCategory, navCategories.length]);
 
   // Debounce search query for header suggestion dropdown
   useEffect(() => {
@@ -377,7 +453,10 @@ export const Header: React.FC<HeaderProps> = ({
   return (
     <header className="relative z-40 bg-white text-slate-900 shadow-sm border-b border-slate-200/60">
       {/* Top Notice Bar */}
-      <div className="bg-amber-500 text-slate-950 py-1.5 text-xs font-bold overflow-hidden relative border-b border-amber-600 shadow-inner">
+      <div
+        ref={noticeBarRef}
+        className="bg-amber-500 text-slate-950 py-1.5 text-xs font-bold overflow-hidden relative border-b border-amber-600 shadow-inner"
+      >
         <div className="animate-marquee cursor-pointer select-none">
           {/* Content Chunk 1 */}
           <div className="flex items-center gap-6 px-4 shrink-0">
@@ -386,10 +465,10 @@ export const Header: React.FC<HeaderProps> = ({
               <span>{storeSettings.activeDeliveryNotice}</span>
             </div>
             <a 
-              href={`tel:${storeSettings.helplineNumber}`} 
+              href="tel:+918332869926" 
               className="flex items-center gap-1 font-extrabold bg-white text-slate-900 border border-amber-600/40 px-2.5 py-0.5 rounded-full hover:bg-amber-50 transition-colors shadow-xs"
             >
-              <PhoneCall className="w-3 h-3 text-amber-600" /> Call Dispatch: {storeSettings.helplineNumber}
+              <PhoneCall className="w-3 h-3 text-amber-600" /> Call Dispatch: +91 83328 69926
             </a>
             <span className="text-slate-950 font-extrabold">• Same-Day Express Jobsite Delivery</span>
             <span className="text-slate-950/40 font-bold">|</span>
@@ -402,10 +481,10 @@ export const Header: React.FC<HeaderProps> = ({
               <span>{storeSettings.activeDeliveryNotice}</span>
             </div>
             <a 
-              href={`tel:${storeSettings.helplineNumber}`} 
+              href="tel:+918332869926" 
               className="flex items-center gap-1 font-extrabold bg-white text-slate-900 border border-amber-600/40 px-2.5 py-0.5 rounded-full hover:bg-amber-50 transition-colors shadow-xs"
             >
-              <PhoneCall className="w-3 h-3 text-amber-600" /> Call Dispatch: {storeSettings.helplineNumber}
+              <PhoneCall className="w-3 h-3 text-amber-600" /> Call Dispatch: +91 83328 69926
             </a>
             <span className="text-slate-950 font-extrabold">• Same-Day Express Jobsite Delivery</span>
             <span className="text-slate-950/40 font-bold">|</span>
@@ -414,8 +493,15 @@ export const Header: React.FC<HeaderProps> = ({
       </div>
 
       {/* Main Header */}
-      <div className="w-full px-2 sm:px-4 lg:px-6 py-2 sm:py-3">
-        <div className="relative flex items-center justify-between gap-1.5 sm:gap-3 md:gap-4">
+      <div className="w-full bg-white">
+        <div
+          ref={topBarRef}
+          className={`flex items-center justify-between gap-1.5 sm:gap-3 md:gap-4 px-2 sm:px-4 lg:px-6 py-2 sm:py-3 bg-white transition-shadow duration-200 ${
+            isTopBarFixed
+              ? 'fixed top-0 left-0 right-0 z-40 shadow-sm border-b border-slate-200/70'
+              : 'relative'
+          }`}
+        >
           
           {/* 1. Logo & Brand (Top Left, Larger) */}
           <div className="flex items-center gap-1.5 shrink-0">
@@ -791,13 +877,13 @@ export const Header: React.FC<HeaderProps> = ({
           <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
             {/* Direct Helpline Button */}
             <a
-              href={`tel:${storeSettings.helplineNumber}`}
+              href="tel:+918332869926"
               className="hidden xl:flex items-center gap-2 bg-slate-100 hover:bg-slate-200 border border-slate-200/60 px-3 py-2 rounded-xl text-xs font-semibold text-slate-800 transition"
             >
               <Phone className="w-4 h-4 text-amber-600" />
               <div className="text-left leading-tight">
                 <span className="text-[10px] text-slate-500 block uppercase font-bold">Helpline</span>
-                <span className="font-bold text-slate-900">{storeSettings.helplineNumber}</span>
+                <span className="font-bold text-slate-900">+91 83328 69926</span>
               </div>
             </a>
 
@@ -822,7 +908,7 @@ export const Header: React.FC<HeaderProps> = ({
               id="header-view-cart-btn"
               type="button"
               onClick={onOpenCart}
-              className="relative bg-amber-500 hover:bg-amber-400 text-slate-950 font-black px-2.5 sm:px-4.5 py-2 sm:py-2.5 rounded-xl text-xs sm:text-base flex items-center gap-1.5 sm:gap-2 shadow-md shadow-amber-500/20 hover:scale-105 transition shrink-0 cursor-pointer"
+              className="btn-squeeze relative bg-amber-500 hover:bg-amber-400 text-slate-950 font-black px-2.5 sm:px-4.5 py-2 sm:py-2.5 rounded-xl text-xs sm:text-base flex items-center gap-1.5 sm:gap-2 shadow-md shadow-amber-500/20 hover:scale-105 transition shrink-0 cursor-pointer"
             >
               <ShoppingCart className="w-4 h-4 sm:w-5 sm:h-5 stroke-[2.5]" />
               <span className="sm:hidden font-black text-xs whitespace-nowrap">Cart</span>
@@ -835,9 +921,12 @@ export const Header: React.FC<HeaderProps> = ({
             </button>
           </div>
         </div>
+        {isTopBarFixed && topBarHeight > 0 && (
+          <span aria-hidden="true" className="block" style={{ height: `${topBarHeight}px` }} />
+        )}
 
-        {/* Booking Modes Shortcuts Bar */}
-        <div className="mt-2.5 pt-2.5 sm:mt-3 sm:pt-3 border-t border-slate-100 grid grid-cols-2 sm:grid-cols-3 gap-1.5 sm:gap-2.5 text-xs">
+        {/* Booking Modes Shortcuts Bar (scrolls away naturally) */}
+        <div className="px-2 sm:px-4 lg:px-6 pt-2.5 pb-2.5 sm:pt-3 sm:pb-3 border-t border-slate-100 grid grid-cols-2 sm:grid-cols-3 gap-1.5 sm:gap-2.5 text-xs bg-white">
           <button
             type="button"
             onClick={() => onOpenBookingMode('phone_callback')}
@@ -881,8 +970,17 @@ export const Header: React.FC<HeaderProps> = ({
           </button>
         </div>
 
-        {/* Category Navigation Strip (below the 3 Order Ways) */}
-        <div className="relative mt-2.5 pt-2 border-t border-slate-200/75 flex items-center gap-3 sm:gap-5">
+        {/* Category Navigation Strip (below the 3 Order Ways, pins beneath top bar on scroll) */}
+        <span ref={catAnchorRef} aria-hidden="true" className="block h-0" />
+        <div
+          ref={catBarRef}
+          style={isCatBarFixed ? { top: `${topBarHeight}px` } : undefined}
+          className={`px-2 sm:px-4 lg:px-6 py-1.5 sm:py-2 border-t border-slate-200/75 bg-white flex items-center gap-3 sm:gap-5 transition-shadow duration-200 ${
+            isCatBarFixed
+              ? 'fixed left-0 right-0 z-[39] shadow-md border-b border-slate-200/80'
+              : 'relative'
+          }`}
+        >
           {/* All categories selector button + dropdown */}
           <div ref={allCategoriesRef} className="relative shrink-0">
             <button
@@ -953,16 +1051,31 @@ export const Header: React.FC<HeaderProps> = ({
 
           <div className="hidden sm:block h-4 w-px bg-slate-200 shrink-0" aria-hidden="true" />
 
-          {/* Horizontal Category Links */}
+          {/* Horizontal Category Links with Sliding Active Indicator */}
           <nav
+            ref={catNavRef}
             aria-label="Product categories"
-            className="flex items-center gap-5 sm:gap-7 lg:gap-9 overflow-x-auto scrollbar-none flex-1"
+            className="relative flex items-center gap-5 sm:gap-7 lg:gap-9 overflow-x-auto scrollbar-none flex-1"
           >
+            {catIndicator.ready && catIndicator.width > 0 && (
+              <span
+                aria-hidden="true"
+                style={{
+                  width: `${catIndicator.width}px`,
+                  transform: `translate3d(${catIndicator.left}px, 0, 0)`,
+                  transition: 'transform 260ms cubic-bezier(0.22, 1, 0.36, 1), width 260ms cubic-bezier(0.22, 1, 0.36, 1)',
+                }}
+                className="pointer-events-none absolute bottom-0 left-0 h-[2.5px] rounded-full bg-amber-500 z-10"
+              />
+            )}
             {navCategories.map((cat) => {
               const isSelected = activeCategory.toLowerCase() === cat.id.toLowerCase();
               return (
                 <a
                   key={cat.id}
+                  ref={(el) => {
+                    catLinkRefs.current[cat.id.toLowerCase()] = el;
+                  }}
                   href={`/?category=${encodeURIComponent(cat.id)}#product-catalog`}
                   onClick={(e) => {
                     e.preventDefault();
@@ -970,10 +1083,10 @@ export const Header: React.FC<HeaderProps> = ({
                     else setActiveCategory(cat.id);
                   }}
                   aria-current={isSelected ? 'page' : undefined}
-                  className={`text-xs sm:text-[13px] font-bold whitespace-nowrap py-2 border-b-2 transition-colors shrink-0 focus-visible:outline-none focus-visible:text-amber-700 ${
+                  className={`relative text-xs sm:text-[13px] font-bold whitespace-nowrap py-2 border-b-2 border-transparent transition-colors shrink-0 focus-visible:outline-none focus-visible:text-amber-700 ${
                     isSelected
-                      ? 'border-amber-500 text-slate-950'
-                      : 'border-transparent text-slate-600 hover:text-slate-950 hover:border-slate-300'
+                      ? 'text-slate-950'
+                      : 'text-slate-600 hover:text-slate-950'
                   }`}
                 >
                   {cat.name}
@@ -982,6 +1095,9 @@ export const Header: React.FC<HeaderProps> = ({
             })}
           </nav>
         </div>
+        {isCatBarFixed && catBarHeight > 0 && (
+          <span aria-hidden="true" className="block" style={{ height: `${catBarHeight}px` }} />
+        )}
       </div>
 
       {/* Admin PIN Authentication Modal */}

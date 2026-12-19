@@ -26,13 +26,18 @@ import {
 } from 'lucide-react';
 import { Product, StoreSettings, CategoryConfig } from '../types';
 import { DEFAULT_CATEGORIES } from '../data/categories';
-import { generateDirectWhatsAppChatUrl } from '../utils/whatsapp';
+import { CANONICAL_NAP, FAQ_ITEMS, type FaqItem } from '../data/seoContent';
 import {
   WhatsAppBadgeIcon,
   InstagramBadgeIcon,
   CallBadgeIcon,
   GmailBadgeIcon,
 } from './BrandIcons';
+import { ScrollReveal } from './ScrollReveal';
+import { CountUpNumber } from './CountUpNumber';
+import { FormFieldTick } from './FormFieldTick';
+import { SendToSentButton, type SendStatus } from './SendToSentButton';
+import { SlidingTabs } from './SlidingTabs';
 
 export type CompanyPageId =
   | 'home'
@@ -219,13 +224,6 @@ const BLOG_POSTS: BlogPost[] = [
   }
 ];
 
-interface FaqItem {
-  id: string;
-  category: 'Delivery & Areas' | 'Ordering & Material List' | 'Pricing & Payment' | 'Returns & Brands';
-  question: string;
-  answer: string;
-}
-
 const COMPARISON_ROWS = [
   {
     material: 'Ashirvad CPVC Pipes',
@@ -265,72 +263,6 @@ const COMPARISON_ROWS = [
   },
 ];
 
-const FAQ_ITEMS: FaqItem[] = [
-  {
-    id: 'faq-1',
-    category: 'Delivery & Areas',
-    question: 'How fast does Minute Materials deliver to active construction sites?',
-    answer:
-      'Orders within 5–8 km of our Chinthalkunta / LB Nagar Ring Road express hub—including LB Nagar, Vanasthalipuram, Hastinapuram, Nagole, Kothapet, Dilsukhnagar, and Hayathnagar—typically arrive in 15 to 30 minutes. Extended zones across Uppal, Malakpet, Boduppal, and BN Reddy Nagar arrive in 30 to 45 minutes.'
-  },
-  {
-    id: 'faq-2',
-    category: 'Delivery & Areas',
-    question: 'What are your daily dispatch operating hours?',
-    answer:
-      'Our hub operates 7 days a week from 6:00 AM to 11:00 PM so contractors can stock up before morning labor shifts begin or finish urgent night maintenance jobs without delay.'
-  },
-  {
-    id: 'faq-3',
-    category: 'Ordering & Material List',
-    question: 'How does the Text Material List & Quick Add to Cart ordering work?',
-    answer:
-      'Click "2. WhatsApp & Material List" in the header, type or paste your plumber or electrician’s material list (size, item name, and quantity), and tap "Auto-Correct & Check Catalog". Matched items can be added directly to your cart in one click or sent to dispatch on WhatsApp.'
-  },
-  {
-    id: 'faq-4',
-    category: 'Ordering & Material List',
-    question: 'Can I order if a specific pipe size or fitting is not listed in the online catalog?',
-    answer:
-      'Yes. Use the 30-Second Phone Callback option or WhatsApp Hotline (+91 8332869926). Our warehouse carries over 1,500+ trade SKUs including specialized reducers, valves, glandates, and switchgear.'
-  },
-  {
-    id: 'faq-5',
-    category: 'Pricing & Payment',
-    question: 'Are there free delivery thresholds or extra hidden charges?',
-    answer:
-      'Orders of Rs. 499 or more qualify for free express delivery, and no extra GST surcharge is added during billing—the item prices and transparent delivery/handling fees shown in your cart summary are the exact net amounts you pay.'
-  },
-  {
-    id: 'faq-6',
-    category: 'Pricing & Payment',
-    question: 'Do I have to pay an advance online before dispatch?',
-    answer:
-      'No advance is required for standard orders. You can choose Cash on Delivery (COD) or scan our rider’s UPI QR code right at your jobsite gate after inspecting your materials.'
-  },
-  {
-    id: 'faq-7',
-    category: 'Pricing & Payment',
-    question: 'Do you offer wholesale rates for builders and full-building contracts?',
-    answer:
-      'Yes. Independent plumbers, electricians, and site engineers ordering full pipe bundles, wire cartons, or complete apartment switchgear sets receive trade contractor pricing. Reach out via our Contact Us form or call dispatch directly.'
-  },
-  {
-    id: 'faq-8',
-    category: 'Returns & Brands',
-    question: 'What brands of pipes, wires, and sanitaryware are stocked?',
-    answer:
-      'We stock 100% genuine ISI-certified brands including Ashirvad, Sudhakar, Cera, Polycab, Anchor by Panasonic, and Maru Electricals across CPVC pipes, UPVC drainage, FRLS copper cables, modular switches, ceiling fans, and LED lights—sourced directly from authorized distributor channels.'
-  },
-  {
-    id: 'faq-9',
-    category: 'Returns & Brands',
-    question: 'What if my technician ordered 1/2 inch fittings instead of 3/4 inch by mistake?',
-    answer:
-      'Unused, uncut, and undamaged items in original condition can be exchanged on the next rider run or directly at our Chinthalkunta / LB Nagar hub. Simply call our helpline with your Booking ID.'
-  }
-];
-
 export const CompanyPages: React.FC<CompanyPagesProps> = ({
   activePage,
   onNavigatePage,
@@ -357,6 +289,7 @@ export const CompanyPages: React.FC<CompanyPagesProps> = ({
   const [contactOrderId, setContactOrderId] = useState('');
   const [contactMessage, setContactMessage] = useState('');
   const [isSubmittingContact, setIsSubmittingContact] = useState(false);
+  const [contactSendStatus, setContactSendStatus] = useState<SendStatus>('idle');
   const [contactError, setContactError] = useState<string | null>(null);
   const [submittedRef, setSubmittedRef] = useState<string | null>(null);
 
@@ -390,6 +323,7 @@ export const CompanyPages: React.FC<CompanyPagesProps> = ({
     }
 
     setIsSubmittingContact(true);
+    setContactSendStatus('sending');
     try {
       const res = await fetch('/api/complaints', {
         method: 'POST',
@@ -408,13 +342,18 @@ export const CompanyPages: React.FC<CompanyPagesProps> = ({
         throw new Error(data.error || 'Could not send message right now.');
       }
 
+      setContactSendStatus('sent');
+      await new Promise((resolve) => setTimeout(resolve, 600));
+
       setSubmittedRef(data.complaint?.id || `INQ-${Math.floor(100000 + Math.random() * 900000)}`);
       setContactName('');
       setContactPhone('');
       setContactOrderId('');
       setContactMessage('');
+      setContactSendStatus('idle');
     } catch (err: any) {
       setContactError(err.message || 'Unable to submit message. Please call our helpline directly.');
+      setContactSendStatus('idle');
     } finally {
       setIsSubmittingContact(false);
     }
@@ -510,7 +449,7 @@ export const CompanyPages: React.FC<CompanyPagesProps> = ({
       {/* 1. ABOUT US PAGE                                          */}
       {/* ========================================================= */}
       {activePage === 'about' && (
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-12">
+        <article className="max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-12">
           {/* Hero Intro */}
           <section className="bg-gradient-to-br from-amber-50 via-white to-orange-50/60 border border-amber-200/80 text-slate-900 rounded-2xl p-6 sm:p-10 lg:p-12 shadow-xs">
             <p className="text-xs font-bold uppercase tracking-widest text-amber-700">
@@ -520,25 +459,31 @@ export const CompanyPages: React.FC<CompanyPagesProps> = ({
               Built to Keep Active Construction &amp; Repair Sites Moving Without Material Delays.
             </h1>
             <p className="text-slate-600 text-sm sm:text-base mt-4 max-w-2xl leading-relaxed">
-              Minute Materials is Hyderabad’s rapid jobsite supply network for plumbers, electricians, civil contractors, and homeowners. Operating out of our central dispatch hub at Chinthalkunta / LB Nagar Ring Road, we deliver genuine ISI-certified plumbing, electrical, and hardware supplies straight to your site gate in 15 to 30 minutes.
+              Minute Materials is Hyderabad’s rapid jobsite supply network for plumbers, electricians, civil contractors, and homeowners. Operating out of our central dispatch hub at {CANONICAL_NAP.fullAddress}, we deliver genuine ISI-certified plumbing, electrical, and hardware supplies straight to your site gate in 15 to 30 minutes daily ({CANONICAL_NAP.hoursDisplay}).
             </p>
 
             {/* Key Operational Metrics Strip */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-6 pt-8 mt-8 border-t border-amber-200/70">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-6 pt-8 mt-8 border-t border-amber-200/70 tabular-nums">
               <div>
-                <div className="text-2xl sm:text-3xl font-black text-amber-600">15–30 Min</div>
+                <div className="text-2xl sm:text-3xl font-black text-amber-600">
+                  <CountUpNumber end={15} start={5} durationMs={650} />–<CountUpNumber end={30} start={15} durationMs={850} suffix=" Min" />
+                </div>
                 <div className="text-xs text-slate-500 mt-1">Express Hub Dispatch ETA</div>
               </div>
               <div>
-                <div className="text-2xl sm:text-3xl font-black text-slate-900">100% ISI</div>
+                <div className="text-2xl sm:text-3xl font-black text-slate-900">
+                  <CountUpNumber end={100} start={60} durationMs={750} suffix="% ISI" />
+                </div>
                 <div className="text-xs text-slate-500 mt-1">Authorized Brand Inventory</div>
               </div>
               <div>
-                <div className="text-2xl sm:text-3xl font-black text-slate-900">6 AM – 11 PM</div>
+                <div className="text-2xl sm:text-3xl font-black text-slate-900">{CANONICAL_NAP.hoursDisplay}</div>
                 <div className="text-xs text-slate-500 mt-1">7-Day Shift Coverage</div>
               </div>
               <div>
-                <div className="text-2xl sm:text-3xl font-black text-emerald-600">₹0 Advance</div>
+                <div className="text-2xl sm:text-3xl font-black text-emerald-600">
+                  <CountUpNumber end={0} prefix="₹" suffix=" Advance" durationMs={450} />
+                </div>
                 <div className="text-xs text-slate-500 mt-1">Cash or UPI at Site Gate</div>
               </div>
             </div>
@@ -569,7 +514,10 @@ export const CompanyPages: React.FC<CompanyPagesProps> = ({
                 <div>
                   <h3 className="font-bold text-slate-900 text-base">Order Your Way in Seconds</h3>
                   <p className="text-xs sm:text-sm text-slate-600 mt-1 leading-relaxed">
-                    Add catalog items directly, paste your plumber or electrician’s text material list to add matched sizes straight to your cart, or call our dispatch desk directly at {storeSettings.helplineNumber}.
+                    Add catalog items directly, paste your plumber or electrician’s text material list to add matched sizes straight to your cart, or call our dispatch desk directly at{' '}
+                    <a href={`tel:${CANONICAL_NAP.phoneE164}`} className="font-bold text-amber-700 hover:underline">
+                      {CANONICAL_NAP.phoneDisplay}
+                    </a>.
                   </p>
                 </div>
               </div>
@@ -601,6 +549,7 @@ export const CompanyPages: React.FC<CompanyPagesProps> = ({
           </section>
 
           {/* Core Commitments */}
+          <ScrollReveal>
           <section className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8">
             <h2 className="text-lg sm:text-xl font-black text-slate-900">
               Our Trade Standards
@@ -641,27 +590,28 @@ export const CompanyPages: React.FC<CompanyPagesProps> = ({
               <button
                 type="button"
                 onClick={() => onNavigatePage('home')}
-                className="px-5 py-2.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs sm:text-sm rounded-xl transition flex items-center gap-2 cursor-pointer"
+                className="btn-squeeze px-5 py-2.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs sm:text-sm rounded-xl transition flex items-center gap-2 cursor-pointer"
               >
                 Explore Store Catalog <ArrowRight className="w-4 h-4" />
               </button>
               <button
                 type="button"
                 onClick={() => onOpenBookingMode('image_upload')}
-                className="px-5 py-2.5 bg-white hover:bg-amber-50 text-slate-900 border border-slate-300 hover:border-amber-400 font-bold text-xs sm:text-sm rounded-xl transition flex items-center gap-2 cursor-pointer"
+                className="btn-squeeze px-5 py-2.5 bg-white hover:bg-amber-50 text-slate-900 border border-slate-300 hover:border-amber-400 font-bold text-xs sm:text-sm rounded-xl transition flex items-center gap-2 cursor-pointer"
               >
                 <FileText className="w-4 h-4 text-amber-600" /> Order via Text Material List
               </button>
               <button
                 type="button"
                 onClick={() => onNavigatePage('contact')}
-                className="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs sm:text-sm rounded-xl transition cursor-pointer"
+                className="btn-squeeze px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs sm:text-sm rounded-xl transition cursor-pointer"
               >
                 Visit Hub &amp; Contact Dispatch
               </button>
             </div>
           </section>
-        </div>
+          </ScrollReveal>
+        </article>
       )}
 
       {/* ========================================================= */}
@@ -686,7 +636,7 @@ export const CompanyPages: React.FC<CompanyPagesProps> = ({
               onClick={() => onSelectCatalogCategory('all', '')}
               className="self-start md:self-auto px-4 py-2.5 bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs sm:text-sm font-black rounded-xl transition flex items-center gap-2 shadow-xs cursor-pointer"
             >
-              <Layers className="w-4 h-4 text-slate-950" /> View Full Catalog ({products.length} Items)
+              <Layers className="w-4 h-4 text-slate-950" /> View Full Catalog (<CountUpNumber end={products.length} durationMs={700} /> Items)
             </button>
           </div>
 
@@ -715,8 +665,13 @@ export const CompanyPages: React.FC<CompanyPagesProps> = ({
               const positivePrices = deptProducts.filter(p => p.price > 0).map(p => p.price);
               const minPrice = positivePrices.length > 0 ? Math.min(...positivePrices) : 0;
 
+              const isEmptyCategory = deptProducts.length === 0;
+              const whatsappCategorySlipUrl = `${CANONICAL_NAP.whatsappUrl}?text=${encodeURIComponent(
+                `Hi Minute Materials, I want to order ${dept.title} items. Please check stock availability for dispatch.`
+              )}`;
+
               return (
-                <div
+                <section
                   key={dept.id}
                   className="bg-white border border-slate-200 rounded-2xl p-6 flex flex-col justify-between hover:border-amber-400 transition"
                 >
@@ -729,19 +684,29 @@ export const CompanyPages: React.FC<CompanyPagesProps> = ({
                         <div>
                           <h2 className="text-lg font-black text-slate-900">{dept.title}</h2>
                           <p className="text-xs text-slate-500 mt-0.5">
-                            {deptProducts.length} SKUs · {inStockCount} Ready for Immediate Dispatch
-                            {minPrice > 0 ? ` · Starting ₹${minPrice.toFixed(0)}` : ''}
+                            {isEmptyCategory
+                              ? 'Coming soon — Order via WhatsApp slip'
+                              : `${deptProducts.length} SKUs · ${inStockCount} Ready for Immediate Dispatch${
+                                  minPrice > 0 ? ` · Starting ₹${minPrice.toFixed(0)}` : ''
+                                }`}
                           </p>
                         </div>
                       </div>
+                      {isEmptyCategory && (
+                        <span className="shrink-0 text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200">
+                          Coming Soon
+                        </span>
+                      )}
                     </div>
 
                     <p className="text-xs sm:text-sm text-slate-600 mt-4 leading-relaxed">
-                      {dept.summary}
+                      {isEmptyCategory
+                        ? `${dept.title} inventory is being onboarded to our online catalog. Send your required model, wattage, or quantity via WhatsApp slip for instant stock check and 15–30 minute Hyderabad dispatch.`
+                        : dept.summary}
                     </p>
 
                     {/* Subcategory Direct Jump Links */}
-                    {subcategories.length > 0 && (
+                    {subcategories.length > 0 && !isEmptyCategory && (
                       <div className="mt-5 pt-4 border-t border-slate-100">
                         <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2.5">
                           Subcategories
@@ -771,14 +736,28 @@ export const CompanyPages: React.FC<CompanyPagesProps> = ({
                     )}
                   </div>
 
-                  <div className="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between">
-                    <button
-                      type="button"
-                      onClick={() => onSelectCatalogCategory(dept.catalogCategory, '', 'all')}
-                      className="text-xs sm:text-sm font-black text-slate-900 hover:text-amber-600 flex items-center gap-1.5 transition cursor-pointer"
-                    >
-                      Browse {dept.title} <ArrowRight className="w-4 h-4" />
-                    </button>
+                  <div className="mt-6 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                    {isEmptyCategory ? (
+                      <a
+                        href={whatsappCategorySlipUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-black text-emerald-700 hover:text-emerald-800 transition"
+                      >
+                        <MessageCircle className="w-4 h-4" /> Order via WhatsApp Slip
+                      </a>
+                    ) : (
+                      <a
+                        href={`/?category=${encodeURIComponent(dept.catalogCategory)}`}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          onSelectCatalogCategory(dept.catalogCategory, '', 'all');
+                        }}
+                        className="text-xs sm:text-sm font-black text-slate-900 hover:text-amber-600 flex items-center gap-1.5 transition cursor-pointer"
+                      >
+                        Browse {dept.title} <ArrowRight className="w-4 h-4" />
+                      </a>
+                    )}
                     <button
                       type="button"
                       onClick={() => onOpenBookingMode('image_upload')}
@@ -787,7 +766,7 @@ export const CompanyPages: React.FC<CompanyPagesProps> = ({
                       Have a list? Paste text to add →
                     </button>
                   </div>
-                </div>
+                </section>
               );
             })}
           </div>
@@ -917,22 +896,18 @@ export const CompanyPages: React.FC<CompanyPagesProps> = ({
                 </div>
 
                 {/* Topic Filter Tabs */}
-                <div className="flex items-center gap-4 text-xs sm:text-sm">
-                  {(['All', 'Plumbing', 'Electrical', 'Site Management'] as const).map(topic => (
-                    <button
-                      key={topic}
-                      type="button"
-                      onClick={() => setSelectedTopic(topic)}
-                      className={`pb-1.5 border-b-2 transition cursor-pointer whitespace-nowrap ${
-                        selectedTopic === topic
-                          ? 'border-amber-500 text-slate-950 font-extrabold'
-                          : 'border-transparent text-slate-500 hover:text-slate-900 font-medium'
-                      }`}
-                    >
-                      {topic}
-                    </button>
-                  ))}
-                </div>
+                <SlidingTabs
+                  variant="underline"
+                  ariaLabel="Filter blog guides by topic"
+                  activeId={selectedTopic}
+                  onChange={setSelectedTopic}
+                  items={[
+                    { id: 'All', label: 'All' },
+                    { id: 'Plumbing', label: 'Plumbing' },
+                    { id: 'Electrical', label: 'Electrical' },
+                    { id: 'Site Management', label: 'Site Management' },
+                  ]}
+                />
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -1159,7 +1134,7 @@ export const CompanyPages: React.FC<CompanyPagesProps> = ({
       {/* 4. FAQS PAGE                                              */}
       {/* ========================================================= */}
       {activePage === 'faqs' && (
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-8">
+        <article className="max-w-4xl mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-8">
           <div className="space-y-3">
             <p className="text-xs font-bold uppercase tracking-widest text-amber-600">
               Help &amp; Dispatch Answers
@@ -1168,13 +1143,13 @@ export const CompanyPages: React.FC<CompanyPagesProps> = ({
               Frequently Asked Questions
             </h1>
             <p className="text-sm text-slate-600">
-              Everything plumbers, electricians, builders, and homeowners ask about 15–30 minute delivery, slip scanning, and billing.
+              Direct answers for plumbers, electricians, builders, and homeowners about 15–30 minute delivery, {CANONICAL_NAP.hoursDisplay} hours, WhatsApp slip ordering, and ₹0 advance billing.
             </p>
           </div>
 
           {/* Search + Category Filter */}
-          <h2 className="sr-only">Browse Frequently Asked Questions</h2>
-          <div className="space-y-4">
+          <section aria-label="FAQ search and filters" className="space-y-4">
+            <h2 className="sr-only">Browse Frequently Asked Questions</h2>
             <div className="relative">
               <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
               <label htmlFor="faq-search-page" className="sr-only">
@@ -1191,28 +1166,23 @@ export const CompanyPages: React.FC<CompanyPagesProps> = ({
               />
             </div>
 
-            <div className="flex items-center gap-4 overflow-x-auto border-b border-slate-200 text-xs sm:text-sm">
-              {(['All', 'Delivery & Areas', 'Ordering & Material List', 'Pricing & Payment', 'Returns & Brands'] as const).map(
-                cat => (
-                  <button
-                    key={cat}
-                    type="button"
-                    onClick={() => setFaqCategory(cat)}
-                    className={`pb-2.5 border-b-2 whitespace-nowrap transition cursor-pointer ${
-                      faqCategory === cat
-                        ? 'border-amber-500 text-slate-950 font-extrabold'
-                        : 'border-transparent text-slate-500 hover:text-slate-900 font-medium'
-                    }`}
-                  >
-                    {cat}
-                  </button>
-                )
-              )}
-            </div>
-          </div>
+            <SlidingTabs
+              variant="underline"
+              ariaLabel="Filter FAQs by category"
+              activeId={faqCategory}
+              onChange={setFaqCategory}
+              items={[
+                { id: 'All', label: 'All' },
+                { id: 'Delivery & Areas', label: 'Delivery & Areas' },
+                { id: 'Ordering & Material List', label: 'Ordering & Material List' },
+                { id: 'Pricing & Payment', label: 'Pricing & Payment' },
+                { id: 'Returns & Brands', label: 'Returns & Brands' },
+              ]}
+            />
+          </section>
 
           {/* Accordion List */}
-          <div id="faq-answers" className="bg-white border border-slate-200 rounded-2xl divide-y divide-slate-200">
+          <section id="faq-answers" aria-label="FAQ answers" className="bg-white border border-slate-200 rounded-2xl divide-y divide-slate-200">
             {FAQ_ITEMS.filter(item => {
               const matchesCat = faqCategory === 'All' || item.category === faqCategory;
               const q = faqSearch.trim().toLowerCase();
@@ -1227,6 +1197,7 @@ export const CompanyPages: React.FC<CompanyPagesProps> = ({
                 <div key={item.id} className="p-5 sm:p-6">
                   <button
                     type="button"
+                    aria-expanded={isOpen}
                     onClick={() => setOpenFaqId(isOpen ? null : item.id)}
                     className="w-full flex items-start justify-between gap-4 text-left cursor-pointer"
                   >
@@ -1252,22 +1223,22 @@ export const CompanyPages: React.FC<CompanyPagesProps> = ({
                 </div>
               );
             })}
-          </div>
+          </section>
 
           {/* Direct Support Strip */}
-          <div className="bg-amber-50 border border-amber-200 text-slate-900 rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <section className="bg-amber-50 border border-amber-200 text-slate-900 rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <h3 className="font-bold text-base text-slate-900">Still need help with a specific fitting or site order?</h3>
               <p className="text-xs text-slate-600 mt-0.5">
-                Speak directly with our Chinthalkunta / LB Nagar dispatch desk.
+                Speak directly with our {CANONICAL_NAP.fullAddress} dispatch desk ({CANONICAL_NAP.hoursDisplay}).
               </p>
             </div>
             <div className="flex flex-wrap gap-2.5">
               <a
-                href={`tel:${storeSettings.helplineNumber}`}
+                href={`tel:${CANONICAL_NAP.phoneE164}`}
                 className="px-4 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs sm:text-sm rounded-xl transition flex items-center gap-1.5"
               >
-                <Phone className="w-4 h-4" /> Call {storeSettings.helplineNumber}
+                <Phone className="w-4 h-4" /> Call {CANONICAL_NAP.phoneDisplay}
               </a>
               <button
                 type="button"
@@ -1277,8 +1248,8 @@ export const CompanyPages: React.FC<CompanyPagesProps> = ({
                 Contact Us Page →
               </button>
             </div>
-          </div>
-        </div>
+          </section>
+        </article>
       )}
 
       {/* ========================================================= */}
@@ -1311,21 +1282,21 @@ export const CompanyPages: React.FC<CompanyPagesProps> = ({
 
                 <div className="space-y-3 text-sm">
                   <a
-                    href={`tel:${storeSettings.helplineNumber}`}
+                    href={`tel:${CANONICAL_NAP.phoneE164}`}
                     className="flex items-center justify-between p-3.5 rounded-xl bg-slate-50 hover:bg-amber-50/60 border border-slate-200 hover:border-amber-300 transition"
                   >
                     <div className="flex items-center gap-3">
                       <CallBadgeIcon className="w-9 h-9 shrink-0" />
                       <div>
                         <span className="text-xs text-slate-500 block">Express Dispatch Phone</span>
-                        <span className="font-black text-slate-900">{storeSettings.helplineNumber}</span>
+                        <span className="font-black text-slate-900">{CANONICAL_NAP.phoneDisplay}</span>
                       </div>
                     </div>
                     <span className="text-xs font-bold text-amber-600">Call Now →</span>
                   </a>
 
                   <a
-                    href={generateDirectWhatsAppChatUrl(storeSettings.whatsappNumber)}
+                    href={CANONICAL_NAP.whatsappUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="flex items-center justify-between p-3.5 rounded-xl bg-slate-50 hover:bg-emerald-50/60 border border-slate-200 hover:border-emerald-300 transition"
@@ -1334,21 +1305,21 @@ export const CompanyPages: React.FC<CompanyPagesProps> = ({
                       <WhatsAppBadgeIcon className="w-9 h-9 shrink-0" />
                       <div>
                         <span className="text-xs text-slate-500 block">WhatsApp Slip &amp; Quote Desk</span>
-                        <span className="font-black text-slate-900">+{storeSettings.whatsappNumber}</span>
+                        <span className="font-black text-slate-900">{CANONICAL_NAP.phoneDisplay}</span>
                       </div>
                     </div>
                     <span className="text-xs font-bold text-emerald-600">Chat →</span>
                   </a>
 
                   <a
-                    href="mailto:mr.vinnu10@gmail.com"
+                    href={`mailto:${CANONICAL_NAP.email}`}
                     className="flex items-center justify-between p-3.5 rounded-xl bg-slate-50 hover:bg-blue-50/50 border border-slate-200 hover:border-blue-300 transition"
                   >
                     <div className="flex items-center gap-3">
                       <GmailBadgeIcon className="w-9 h-9 shrink-0" />
                       <div>
-                        <span className="text-xs text-slate-500 block">Gmail Support &amp; Bulk Quotes</span>
-                        <span className="font-black text-slate-900">mr.vinnu10@gmail.com</span>
+                        <span className="text-xs text-slate-500 block">Email Support &amp; Bulk Quotes</span>
+                        <span className="font-black text-slate-900">{CANONICAL_NAP.email}</span>
                       </div>
                     </div>
                     <span className="text-xs font-bold text-blue-600">Email →</span>
@@ -1359,7 +1330,7 @@ export const CompanyPages: React.FC<CompanyPagesProps> = ({
                   <p className="text-xs font-bold text-slate-700 mb-2.5">Connect with Us:</p>
                   <div className="flex items-center gap-2.5">
                     <a
-                      href={generateDirectWhatsAppChatUrl(storeSettings.whatsappNumber)}
+                      href={CANONICAL_NAP.whatsappUrl}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="rounded-xl hover:scale-105 active:scale-95 transition-transform shadow-xs"
@@ -1379,17 +1350,17 @@ export const CompanyPages: React.FC<CompanyPagesProps> = ({
                       <InstagramBadgeIcon className="w-9 h-9" />
                     </a>
                     <a
-                      href={`tel:${storeSettings.helplineNumber}`}
+                      href={`tel:${CANONICAL_NAP.phoneE164}`}
                       className="rounded-xl hover:scale-105 active:scale-95 transition-transform shadow-xs"
-                      title={`Call ${storeSettings.helplineNumber}`}
+                      title={`Call ${CANONICAL_NAP.phoneDisplay}`}
                       aria-label="Call Us"
                     >
                       <CallBadgeIcon className="w-9 h-9" />
                     </a>
                     <a
-                      href="mailto:mr.vinnu10@gmail.com"
+                      href={`mailto:${CANONICAL_NAP.email}`}
                       className="rounded-xl hover:scale-105 active:scale-95 transition-transform shadow-xs"
-                      title="Gmail (mr.vinnu10@gmail.com)"
+                      title={`Email (${CANONICAL_NAP.email})`}
                       aria-label="Email via Gmail"
                     >
                       <GmailBadgeIcon className="w-9 h-9" />
@@ -1402,14 +1373,14 @@ export const CompanyPages: React.FC<CompanyPagesProps> = ({
                     <MapPin className="w-4 h-4 text-amber-600 shrink-0 mt-1" />
                     <div>
                       <strong className="text-slate-900 block">Main Express Hub:</strong>
-                      {storeSettings.depotAddress || 'Chinthalkunta / LB Nagar Ring Road, Hyderabad, Telangana 500074'}
+                      {CANONICAL_NAP.fullAddress}
                     </div>
                   </div>
                   <div className="flex items-start gap-2.5">
                     <Clock className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
                     <div>
                       <strong className="text-slate-900 block">Dispatch Hours:</strong>
-                      Monday – Sunday: 6:00 AM to 11:00 PM (Early-morning &amp; night emergency runs supported)
+                      Daily: {CANONICAL_NAP.hoursDisplay} (Early-morning &amp; night emergency runs supported)
                     </div>
                   </div>
                 </div>
@@ -1457,32 +1428,46 @@ export const CompanyPages: React.FC<CompanyPagesProps> = ({
                       <label htmlFor="contact-name" className="block text-xs font-bold text-slate-700 mb-1">
                         Your Name / Contractor Name *
                       </label>
-                      <input
-                        id="contact-name"
-                        name="name"
-                        type="text"
-                        required
-                        value={contactName}
-                        onChange={e => setContactName(e.target.value)}
-                        placeholder="e.g., Raju Plumbing Works"
-                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-amber-500"
-                      />
+                      <div className="relative">
+                        <input
+                          id="contact-name"
+                          name="name"
+                          type="text"
+                          required
+                          value={contactName}
+                          onChange={e => setContactName(e.target.value)}
+                          placeholder="e.g., Raju Plumbing Works"
+                          className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-3.5 pr-10 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-amber-500"
+                        />
+                        <FormFieldTick
+                          show={contactName.trim().length >= 2}
+                          label="Valid name"
+                          className="absolute right-2.5 top-1/2 -translate-y-1/2"
+                        />
+                      </div>
                     </div>
 
                     <div>
                       <label htmlFor="contact-phone" className="block text-xs font-bold text-slate-700 mb-1">
                         Mobile / WhatsApp Number *
                       </label>
-                      <input
-                        id="contact-phone"
-                        name="phone"
-                        type="tel"
-                        required
-                        value={contactPhone}
-                        onChange={e => setContactPhone(e.target.value)}
-                        placeholder="10-digit mobile number"
-                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-amber-500"
-                      />
+                      <div className="relative">
+                        <input
+                          id="contact-phone"
+                          name="phone"
+                          type="tel"
+                          required
+                          value={contactPhone}
+                          onChange={e => setContactPhone(e.target.value)}
+                          placeholder="10-digit mobile number"
+                          className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-3.5 pr-10 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-amber-500"
+                        />
+                        <FormFieldTick
+                          show={/^[6-9]\d{9}$/.test(contactPhone.replace(/\D/g, '').slice(-10))}
+                          label="Valid mobile number"
+                          className="absolute right-2.5 top-1/2 -translate-y-1/2"
+                        />
+                      </div>
                     </div>
                   </div>
 
@@ -1525,30 +1510,37 @@ export const CompanyPages: React.FC<CompanyPagesProps> = ({
                     <label htmlFor="contact-message" className="block text-xs font-bold text-slate-700 mb-1">
                       Material Requirements or Message *
                     </label>
-                    <textarea
-                      id="contact-message"
-                      name="message"
-                      rows={4}
-                      required
-                      value={contactMessage}
-                      onChange={e => setContactMessage(e.target.value)}
-                      placeholder="Tell us the site location, required pipe/wire list, or question..."
-                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-amber-500"
-                    />
+                    <div className="relative">
+                      <textarea
+                        id="contact-message"
+                        name="message"
+                        rows={4}
+                        required
+                        value={contactMessage}
+                        onChange={e => setContactMessage(e.target.value)}
+                        placeholder="Tell us the site location, required pipe/wire list, or question..."
+                        className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-3.5 pr-10 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-amber-500"
+                      />
+                      <FormFieldTick
+                        show={contactMessage.trim().length >= 6}
+                        label="Message ready"
+                        className="absolute right-2.5 top-2.5"
+                      />
+                    </div>
                   </div>
 
                   {contactError && (
                     <p className="text-xs font-semibold text-rose-600">{contactError}</p>
                   )}
 
-                  <button
-                    type="submit"
+                  <SendToSentButton
+                    status={contactSendStatus}
                     disabled={isSubmittingContact}
-                    className="px-6 py-3 bg-amber-500 hover:bg-amber-400 disabled:opacity-60 text-slate-950 font-black text-xs sm:text-sm rounded-xl transition inline-flex items-center gap-2 cursor-pointer"
-                  >
-                    <Send className="w-4 h-4" />
-                    {isSubmittingContact ? 'Sending to Dispatch...' : 'Submit Message'}
-                  </button>
+                    idleLabel="Submit Message"
+                    sendingLabel="Sending to Dispatch..."
+                    sentLabel="Message Sent!"
+                    className="px-6 py-3 text-xs sm:text-sm"
+                  />
                 </form>
               )}
             </div>
@@ -1587,24 +1579,19 @@ export const CompanyPages: React.FC<CompanyPagesProps> = ({
             </div>
 
             {/* Category Filter Tabs */}
-            <div className="flex items-center gap-4 overflow-x-auto border-b border-slate-200 text-xs sm:text-sm">
-              {(['All', 'Delivery & Areas', 'Ordering & Material List', 'Pricing & Payment', 'Returns & Brands'] as const).map(
-                cat => (
-                  <button
-                    key={cat}
-                    type="button"
-                    onClick={() => setFaqCategory(cat)}
-                    className={`pb-2.5 border-b-2 whitespace-nowrap transition cursor-pointer ${
-                      faqCategory === cat
-                        ? 'border-amber-500 text-slate-950 font-extrabold'
-                        : 'border-transparent text-slate-500 hover:text-slate-900 font-medium'
-                    }`}
-                  >
-                    {cat}
-                  </button>
-                )
-              )}
-            </div>
+            <SlidingTabs
+              variant="underline"
+              ariaLabel="Filter contact FAQs by category"
+              activeId={faqCategory}
+              onChange={setFaqCategory}
+              items={[
+                { id: 'All', label: 'All' },
+                { id: 'Delivery & Areas', label: 'Delivery & Areas' },
+                { id: 'Ordering & Material List', label: 'Ordering & Material List' },
+                { id: 'Pricing & Payment', label: 'Pricing & Payment' },
+                { id: 'Returns & Brands', label: 'Returns & Brands' },
+              ]}
+            />
 
             {/* Expandable FAQ Accordion */}
             <div className="bg-white border border-slate-200 rounded-2xl divide-y divide-slate-200">
@@ -1702,12 +1689,12 @@ export const CompanyPages: React.FC<CompanyPagesProps> = ({
               <h2 className="text-lg font-black text-slate-900">4. Privacy Contact</h2>
               <p className="text-sm text-slate-700 leading-relaxed">
                 For data removal or invoice queries, contact our dispatch desk at{' '}
-                <a href="tel:+918332869926" className="text-amber-700 font-bold hover:underline">
-                  +91 8332869926
+                <a href={`tel:${CANONICAL_NAP.phoneE164}`} className="text-amber-700 font-bold hover:underline">
+                  {CANONICAL_NAP.phoneDisplay}
                 </a>{' '}
                 or email{' '}
-                <a href="mailto:mr.vinnu10@gmail.com" className="text-amber-700 font-bold hover:underline">
-                  mr.vinnu10@gmail.com
+                <a href={`mailto:${CANONICAL_NAP.email}`} className="text-amber-700 font-bold hover:underline">
+                  {CANONICAL_NAP.email}
                 </a>
                 .
               </p>
@@ -1737,9 +1724,9 @@ export const CompanyPages: React.FC<CompanyPagesProps> = ({
             <section className="space-y-2">
               <h2 className="text-lg font-black text-slate-900">1. Express Dispatch &amp; Pricing</h2>
               <p className="text-sm text-slate-700 leading-relaxed">
-                Orders placed between 6:00 AM and 11:00 PM qualify for 15–30 minute local dispatch
-                across LB Nagar, Vanasthalipuram, Hastinapuram, Nagole, Kothapet, and nearby areas.
-                Cart totals of Rs. 499 or more receive free delivery. Cash on Delivery and UPI at
+                Orders placed daily between {CANONICAL_NAP.hoursDisplay} qualify for 15–30 minute local dispatch
+                from {CANONICAL_NAP.fullAddress} across LB Nagar, Vanasthalipuram, Hastinapuram, Nagole, Kothapet, and nearby areas.
+                Cart totals of ₹499 or more receive free delivery. Cash on Delivery and UPI at
                 doorstep are accepted on standard orders.
               </p>
             </section>

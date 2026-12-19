@@ -26,6 +26,9 @@ import {
   dispatchWhatsAppWithDirectImages,
   generateOrderRef
 } from '../utils/whatsappShare';
+import { SlidingTabs } from './SlidingTabs';
+import { FormFieldTick } from './FormFieldTick';
+import { SendToSentButton, type SendStatus } from './SendToSentButton';
 
 interface TechnicianBookingModalProps {
   isOpen: boolean;
@@ -69,6 +72,7 @@ export const TechnicianBookingModal: React.FC<TechnicianBookingModalProps> = ({
   const [isCameraOpen, setIsCameraOpen] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [sendStatus, setSendStatus] = useState<SendStatus>('idle');
   const [submittedState, setSubmittedState] = useState<{
     bookingId: string;
     whatsappUrl: string;
@@ -99,6 +103,7 @@ export const TechnicianBookingModal: React.FC<TechnicianBookingModalProps> = ({
   useEffect(() => {
     if (isOpen) {
       setSubmittedState(null);
+      setSendStatus('idle');
       setErrorMsg('');
       if (!deliveryAddress) {
         detectLocationAutomatically();
@@ -203,6 +208,7 @@ export const TechnicianBookingModal: React.FC<TechnicianBookingModalProps> = ({
     }
 
     setIsSubmitting(true);
+    setSendStatus('sending');
     const bookingId = generateOrderRef();
     const mapsLine =
       locationCoords && Number.isFinite(locationCoords.lat) && Number.isFinite(locationCoords.lng)
@@ -268,7 +274,10 @@ Please assign a ${serviceLabel.toLowerCase()} to inspect the issue and list the 
     const dispatchRes = await dispatchPromise;
     await savePromise;
 
+    setSendStatus('sent');
+    await new Promise((resolve) => setTimeout(resolve, 600));
     setIsSubmitting(false);
+    setSendStatus('idle');
     setSubmittedState({
       bookingId,
       whatsappUrl,
@@ -404,30 +413,31 @@ Please assign a ${serviceLabel.toLowerCase()} to inspect the issue and list the 
               <label className="block text-xs font-bold text-slate-700 mb-1.5">
                 Who do you need? <span className="text-rose-500">*</span>
               </label>
-              <div className="grid grid-cols-2 gap-2.5">
-                <button
-                  type="button"
-                  onClick={() => setServiceType('electrician')}
-                  className={`py-2.5 px-3 rounded-xl text-xs font-extrabold border transition flex items-center justify-center gap-2 ${
-                    serviceType === 'electrician'
-                      ? 'bg-emerald-600 text-white border-emerald-500 shadow-sm'
-                      : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
-                  }`}
-                >
-                  <Zap className="w-4 h-4" /> Electrician
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setServiceType('plumber')}
-                  className={`py-2.5 px-3 rounded-xl text-xs font-extrabold border transition flex items-center justify-center gap-2 ${
-                    serviceType === 'plumber'
-                      ? 'bg-emerald-600 text-white border-emerald-500 shadow-sm'
-                      : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
-                  }`}
-                >
-                  <Wrench className="w-4 h-4" /> Plumber
-                </button>
-              </div>
+              <SlidingTabs
+                variant="segmented"
+                fullWidth
+                ariaLabel="Choose electrician or plumber"
+                activeId={serviceType}
+                onChange={setServiceType}
+                items={[
+                  {
+                    id: 'electrician',
+                    label: (
+                      <>
+                        <Zap className="w-4 h-4" /> Electrician
+                      </>
+                    ),
+                  },
+                  {
+                    id: 'plumber',
+                    label: (
+                      <>
+                        <Wrench className="w-4 h-4" /> Plumber
+                      </>
+                    ),
+                  },
+                ]}
+              />
             </div>
 
             {/* Issue Description + Quick Picks */}
@@ -510,34 +520,48 @@ Please assign a ${serviceLabel.toLowerCase()} to inspect the issue and list the 
                 <label className="block text-xs font-bold text-slate-700 mb-1">
                   Your Name <span className="text-rose-500">*</span>
                 </label>
-                <input
-                  type="text"
-                  required
-                  value={customerName}
-                  onChange={(e) => {
-                    setCustomerName(e.target.value);
-                    if (errorMsg) setErrorMsg('');
-                  }}
-                  placeholder="Enter your name"
-                  className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-amber-500"
-                />
+                <div className="relative">
+                  <input
+                    type="text"
+                    required
+                    value={customerName}
+                    onChange={(e) => {
+                      setCustomerName(e.target.value);
+                      if (errorMsg) setErrorMsg('');
+                    }}
+                    placeholder="Enter your name"
+                    className="w-full bg-white border border-slate-300 rounded-xl pl-3 pr-10 py-2 text-xs text-slate-900 focus:outline-none focus:border-amber-500"
+                  />
+                  <FormFieldTick
+                    show={customerName.trim().length >= 2}
+                    label="Valid name"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2"
+                  />
+                </div>
               </div>
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">
                   Phone Number <span className="text-rose-500">*</span>
                 </label>
-                <input
-                  type="tel"
-                  inputMode="numeric"
-                  required
-                  value={phoneNumber}
-                  onChange={(e) => {
-                    setPhoneNumber(e.target.value);
-                    if (errorMsg) setErrorMsg('');
-                  }}
-                  placeholder="10-digit mobile number"
-                  className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-mono font-bold text-slate-900 focus:outline-none focus:border-amber-500 placeholder:font-sans placeholder:font-normal"
-                />
+                <div className="relative">
+                  <input
+                    type="tel"
+                    inputMode="numeric"
+                    required
+                    value={phoneNumber}
+                    onChange={(e) => {
+                      setPhoneNumber(e.target.value);
+                      if (errorMsg) setErrorMsg('');
+                    }}
+                    placeholder="10-digit mobile number"
+                    className="w-full bg-white border border-slate-300 rounded-xl pl-3 pr-10 py-2 text-xs font-mono font-bold text-slate-900 focus:outline-none focus:border-amber-500 placeholder:font-sans placeholder:font-normal"
+                  />
+                  <FormFieldTick
+                    show={/^[6-9]\d{9}$/.test(phoneNumber.replace(/\D/g, '').slice(-10))}
+                    label="Valid phone number"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2"
+                  />
+                </div>
               </div>
             </div>
 
@@ -557,17 +581,24 @@ Please assign a ${serviceLabel.toLowerCase()} to inspect the issue and list the 
                   {isLocating ? 'Locating...' : 'GPS Auto-Fill'}
                 </button>
               </div>
-              <input
-                type="text"
-                required
-                value={deliveryAddress}
-                onChange={(e) => {
-                  setDeliveryAddress(e.target.value);
-                  if (errorMsg) setErrorMsg('');
-                }}
-                placeholder={isLocating ? 'Fetching your GPS location...' : locationNote || 'Enter address & pincode'}
-                className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-amber-500"
-              />
+              <div className="relative">
+                <input
+                  type="text"
+                  required
+                  value={deliveryAddress}
+                  onChange={(e) => {
+                    setDeliveryAddress(e.target.value);
+                    if (errorMsg) setErrorMsg('');
+                  }}
+                  placeholder={isLocating ? 'Fetching your GPS location...' : locationNote || 'Enter address & pincode'}
+                  className="w-full bg-white border border-slate-300 rounded-xl pl-3 pr-10 py-2 text-xs text-slate-900 focus:outline-none focus:border-amber-500"
+                />
+                <FormFieldTick
+                  show={deliveryAddress.trim().length >= 8}
+                  label="Address entered"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2"
+                />
+              </div>
               {expressPincode && (
                 <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 px-3 py-1.5 rounded-lg text-xs font-extrabold">
                   ⚡ Express delivery available at {expressPincode}
@@ -575,21 +606,14 @@ Please assign a ${serviceLabel.toLowerCase()} to inspect the issue and list the 
               )}
             </div>
 
-            <button
-              type="submit"
+            <SendToSentButton
+              status={sendStatus}
               disabled={isSubmitting}
-              className="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-black py-3 rounded-xl text-xs sm:text-sm transition shadow-md flex items-center justify-center gap-2 disabled:opacity-60"
-            >
-              {isSubmitting ? (
-                <>
-                  <Loader2 className="w-4 h-4 animate-spin" /> Booking {serviceLabel}...
-                </>
-              ) : (
-                <>
-                  <Send className="w-4 h-4" /> Book {serviceLabel} &amp; Send on WhatsApp
-                </>
-              )}
-            </button>
+              idleLabel={`Book ${serviceLabel} & Send on WhatsApp`}
+              sendingLabel={`Booking ${serviceLabel}...`}
+              sentLabel="Booked!"
+              className="w-full py-3 text-xs sm:text-sm"
+            />
           </form>
         )}
       </div>

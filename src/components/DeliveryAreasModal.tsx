@@ -1,6 +1,7 @@
 import React from 'react';
 import { X, MapPin, Clock, ShieldCheck, Navigation, Phone, CheckCircle2 } from 'lucide-react';
 import { DELIVERY_AREAS } from '../data/areas';
+import { CANONICAL_NAP } from '../data/seoContent';
 import { StoreSettings } from '../types';
 
 interface DeliveryAreasModalProps {
@@ -60,7 +61,7 @@ export const DeliveryAreasModal: React.FC<DeliveryAreasModalProps> = ({
 
         {/* Hub Info */}
         <p className="text-xs text-slate-600 mt-3 leading-relaxed">
-          Our main central dispatch hub is situated at <strong className="text-amber-700">{storeSettings.depotAddress || 'Chinthalkunta / LB Nagar Ring Road, Hyderabad'}</strong>. Our fleet of 15+ rapid delivery two-wheelers and mini-trucks reach these jobsite zones in 15–30 minutes:
+          Our main central dispatch hub is situated at <strong className="text-amber-700">{CANONICAL_NAP.fullAddress}</strong> ({CANONICAL_NAP.hoursDisplay}). Our fleet of rapid delivery two-wheelers and mini-trucks reach these jobsite zones in 15–30 minutes:
         </p>
 
         {/* Areas Grid */}
@@ -109,10 +110,10 @@ export const DeliveryAreasModal: React.FC<DeliveryAreasModalProps> = ({
             <span className="text-slate-700">Outside coverage? Call Jobsite Dispatch Supervisor:</span>
           </div>
           <a
-            href={`tel:${storeSettings.helplineNumber}`}
+            href={`tel:${CANONICAL_NAP.phoneE164}`}
             className="font-bold text-amber-700 hover:text-amber-800 underline"
           >
-            {storeSettings.helplineNumber}
+            {CANONICAL_NAP.phoneDisplay}
           </a>
         </div>
       </div>

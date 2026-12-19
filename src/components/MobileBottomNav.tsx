@@ -43,12 +43,13 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
 
       {/* 2. Cart */}
       <button
+        id="mobile-bottom-cart-btn"
         type="button"
         onClick={() => {
           setActiveTab('cart');
           onOpenCart();
         }}
-        className={`flex-1 flex flex-col items-center gap-1 py-1 rounded-xl transition relative cursor-pointer ${
+        className={`btn-squeeze flex-1 flex flex-col items-center gap-1 py-1 rounded-xl transition relative cursor-pointer ${
           activeTab === 'cart' ? 'text-amber-600 font-extrabold' : 'text-slate-500 hover:text-slate-900'
         }`}
       >
