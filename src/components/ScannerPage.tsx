@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { ArrowUpRight, Check, Copy, Globe, Phone, Share2 } from 'lucide-react';
+import React from 'react';
+import { ArrowUpRight, Globe, Phone } from 'lucide-react';
 import { Logo } from './Logo';
 import { InstagramBadgeIcon, WhatsAppBadgeIcon } from './BrandIcons';
 import { CANONICAL_NAP } from '../data/seoContent';
@@ -60,48 +60,7 @@ const SCANNER_DESTINATIONS: ScannerDestination[] = [
   },
 ];
 
-const SCANNER_PAGE_URL = 'https://www.minutematerials.online/scanner';
-
 export const ScannerPage: React.FC = () => {
-  const [copied, setCopied] = useState(false);
-
-  const handleCopyLink = async () => {
-    try {
-      if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(SCANNER_PAGE_URL);
-      } else {
-        const input = document.createElement('input');
-        input.value = SCANNER_PAGE_URL;
-        input.style.position = 'fixed';
-        input.style.opacity = '0';
-        document.body.appendChild(input);
-        input.select();
-        document.execCommand('copy');
-        input.remove();
-      }
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 1800);
-    } catch {
-      // Clipboard blocked in restricted browser contexts
-    }
-  };
-
-  const handleShare = async () => {
-    if (typeof navigator !== 'undefined' && navigator.share) {
-      try {
-        await navigator.share({
-          title: 'Minute Materials — Quick Links',
-          text: 'Connect with Minute Materials on WhatsApp, Instagram, or our online store.',
-          url: SCANNER_PAGE_URL,
-        });
-        return;
-      } catch {
-        // User cancelled or share unavailable — fall through to copy
-      }
-    }
-    handleCopyLink();
-  };
-
   return (
     <main
       id="scanner-hub"
@@ -210,8 +169,8 @@ export const ScannerPage: React.FC = () => {
           ))}
         </nav>
 
-        {/* Quiet Utility Footer Actions */}
-        <footer className="scanner-card-enter scanner-stagger-4 mt-7 sm:mt-8 w-full flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs font-semibold text-slate-600">
+        {/* Quiet Utility Footer Action */}
+        <footer className="scanner-card-enter scanner-stagger-4 mt-7 sm:mt-8 w-full flex items-center justify-center text-xs font-semibold text-slate-600">
           <a
             href={`tel:${CANONICAL_NAP.phoneE164}`}
             className="min-h-[44px] inline-flex items-center gap-1.5 px-2 hover:text-slate-950 transition-colors whitespace-nowrap shrink-0"
@@ -219,37 +178,6 @@ export const ScannerPage: React.FC = () => {
             <Phone className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />
             <span className="tabular-nums">Call {CANONICAL_NAP.phoneDisplay}</span>
           </a>
-
-          <span aria-hidden="true" className="text-slate-300">·</span>
-
-          <button
-            type="button"
-            onClick={handleShare}
-            className="min-h-[44px] inline-flex items-center gap-1.5 px-2 hover:text-slate-950 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            <Share2 className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />
-            <span>Share Hub</span>
-          </button>
-
-          <span aria-hidden="true" className="text-slate-300">·</span>
-
-          <button
-            type="button"
-            onClick={handleCopyLink}
-            className="min-h-[44px] inline-flex items-center gap-1.5 px-2 hover:text-slate-950 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            {copied ? (
-              <>
-                <Check className="w-3.5 h-3.5 text-emerald-600 animate-tick-pop" aria-hidden="true" />
-                <span className="text-emerald-700">Link Copied</span>
-              </>
-            ) : (
-              <>
-                <Copy className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />
-                <span>Copy Link</span>
-              </>
-            )}
-          </button>
         </footer>
       </section>
     </main>
