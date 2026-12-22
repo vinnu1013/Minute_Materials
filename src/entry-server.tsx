@@ -268,10 +268,17 @@ export function renderRoute(url: string): SsrRenderResult {
   let robots = DEFAULT_ROBOTS;
   let productJsonLd = '';
 
+  const isScannerRoute = /^\/scanner\/?$/i.test(pathname);
   const zoneSlug = resolveDeliveryZoneFromPath(pathname);
   const prodMatch = pathname.match(/^\/product\/([^/?#]+)/i);
 
-  if (zoneSlug) {
+  if (isScannerRoute) {
+    title = 'Minute Materials — Quick Links';
+    description = 'Connect with Minute Materials on WhatsApp, Instagram, or visit minutematerials.online.';
+    canonicalUrl = `${SITE_URL}/scanner`;
+    robots = 'noindex, nofollow';
+    productJsonLd = '{}';
+  } else if (zoneSlug) {
     const zoneMeta = getDeliveryZoneMeta(zoneSlug);
     if (zoneMeta) {
       title = zoneMeta.title;

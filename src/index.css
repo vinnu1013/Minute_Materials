@@ -489,6 +489,96 @@ body {
   animation: animeSparkle 1.6s ease-in-out 0.8s infinite;
 }
 
+/* Unlisted /scanner Hub Page Animations (compositor-only) */
+@keyframes scannerFadeLift {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0) scale(0.975);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes scannerLogoEnter {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -10px, 0) scale(0.92);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes scannerLogoFloat {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -4px, 0);
+  }
+}
+
+@keyframes scannerOrbDriftAmber {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(26px, 20px, 0) scale(1.06);
+  }
+}
+
+@keyframes scannerOrbDriftEmerald {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(-24px, -18px, 0) scale(1.07);
+  }
+}
+
+.scanner-logo-enter {
+  animation: scannerLogoEnter 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.scanner-logo-float {
+  animation: scannerLogoFloat 4.6s ease-in-out 550ms infinite;
+}
+
+.scanner-card-enter {
+  animation: scannerFadeLift 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.scanner-stagger-1 {
+  animation-delay: 110ms;
+}
+
+.scanner-stagger-2 {
+  animation-delay: 200ms;
+}
+
+.scanner-stagger-3 {
+  animation-delay: 290ms;
+}
+
+.scanner-stagger-4 {
+  animation-delay: 390ms;
+}
+
+.scanner-orb-amber {
+  animation: scannerOrbDriftAmber 12s ease-in-out infinite;
+}
+
+.scanner-orb-emerald {
+  animation: scannerOrbDriftEmerald 14s ease-in-out infinite;
+}
+
+.scanner-orb-warm {
+  opacity: 0.7;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -511,6 +601,11 @@ body {
   .animate-tick-pop,
   .animate-plane-launch,
   .animate-sticky-bar-in,
+  .scanner-logo-enter,
+  .scanner-logo-float,
+  .scanner-card-enter,
+  .scanner-orb-amber,
+  .scanner-orb-emerald,
   .mm-shimmer::after,
   .mm-tap-burst {
     animation: none !important;

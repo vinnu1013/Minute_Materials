@@ -23,6 +23,18 @@
       "headers": [
         { "key": "Content-Type", "value": "application/xml; charset=utf-8" }
       ]
+    },
+    {
+      "source": "/scanner",
+      "headers": [
+        { "key": "X-Robots-Tag", "value": "noindex, nofollow" }
+      ]
+    },
+    {
+      "source": "/scanner/(.*)",
+      "headers": [
+        { "key": "X-Robots-Tag", "value": "noindex, nofollow" }
+      ]
     }
   ],
   "rewrites": [
@@ -61,6 +73,14 @@
     {
       "source": "/terms",
       "destination": "/terms/index.html"
+    },
+    {
+      "source": "/scanner",
+      "destination": "/scanner/index.html"
+    },
+    {
+      "source": "/scanner/",
+      "destination": "/scanner/index.html"
     },
     {
       "source": "/(.*)",

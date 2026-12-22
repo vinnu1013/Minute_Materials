@@ -22,6 +22,7 @@ const ROUTES_TO_PRERENDER = [
   '/delivery/nagole',
   '/delivery/kothapet',
   '/delivery/uppal',
+  '/scanner',
 ];
 
 async function runPrerender() {

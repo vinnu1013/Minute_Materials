@@ -16,6 +16,7 @@ import { CompanyPages, CompanyPageId } from './components/CompanyPages';
 import { ProductDetailPage } from './components/ProductDetailPage';
 import { HomeAeoGeoGuide } from './components/HomeAeoGeoGuide';
 import { DeliveryZonePage } from './components/DeliveryZonePage';
+import { ScannerPage } from './components/ScannerPage';
 import { registerWebMcpTools } from './utils/webmcp';
 import { initGlobalClickFeedback } from './utils/clickFeedback';
 import {
@@ -58,6 +59,11 @@ function resolveProductIdFromPath(pathname: string): string | null {
     }
   }
   return null;
+}
+
+function isScannerPath(pathname: string): boolean {
+  const cleanPath = (pathname || '').split('?')[0].split('#')[0].toLowerCase();
+  return cleanPath === '/scanner' || cleanPath === '/scanner/';
 }
 
 function resolveCategoryFromUrl(urlOrSearch?: string): string {
@@ -195,6 +201,9 @@ export default function App({ initialPath }: AppProps = {}) {
   const [activePage, setActivePage] = useState<CompanyPageId>(() =>
     resolvePageFromPath(resolvedBootPathname)
   );
+  const [isScannerRoute, setIsScannerRoute] = useState<boolean>(() =>
+    isScannerPath(resolvedBootPathname)
+  );
 
   const handleOpenProductDetail = (targetProduct: Product) => {
     if (!targetProduct || !targetProduct.id) return;
@@ -254,6 +263,15 @@ export default function App({ initialPath }: AppProps = {}) {
       const hash = window.location.hash.toLowerCase();
       const search = window.location.search.toLowerCase();
       
+      if (isScannerPath(window.location.pathname)) {
+        setIsScannerRoute(true);
+        setActiveDeliveryZoneSlug(null);
+        setSelectedProductId(null);
+        setActivePage('home');
+        return;
+      }
+      setIsScannerRoute(false);
+
       if (
         path.endsWith('/admin') ||
         path.endsWith('/admin/') ||
@@ -883,7 +901,9 @@ export default function App({ initialPath }: AppProps = {}) {
   const zoneMeta = activeDeliveryZone ? getDeliveryZoneMeta(activeDeliveryZone.slug) : null;
   const routeMeta = ROUTE_META[activePage] || ROUTE_META.home;
 
-  const pageTitle = selectedProduct
+  const pageTitle = isScannerRoute
+    ? 'Minute Materials — Quick Links'
+    : selectedProduct
     ? `${selectedProduct.name.slice(0, 38)} | Minute Materials`
     : zoneMeta
     ? zoneMeta.title
@@ -891,7 +911,9 @@ export default function App({ initialPath }: AppProps = {}) {
     ? activeCategorySeo.title
     : routeMeta.title;
 
-  const pageDescription = selectedProduct
+  const pageDescription = isScannerRoute
+    ? 'Connect with Minute Materials on WhatsApp, Instagram, or visit minutematerials.online.'
+    : selectedProduct
     ? `Buy ${selectedProduct.name} online at Minute Materials with 15–30 minute express delivery across LB Nagar, Vanasthalipuram & Hyderabad.`
     : zoneMeta
     ? zoneMeta.description
@@ -899,7 +921,9 @@ export default function App({ initialPath }: AppProps = {}) {
     ? activeCategorySeo.description
     : routeMeta.description;
 
-  const canonicalUrl = canonicalProduct
+  const canonicalUrl = isScannerRoute
+    ? `${SITE_URL}/scanner`
+    : canonicalProduct
     ? `${SITE_URL}/product/${encodeURIComponent(canonicalProduct.id)}`
     : zoneMeta
     ? `${SITE_URL}${zoneMeta.canonicalPath}`
@@ -907,7 +931,9 @@ export default function App({ initialPath }: AppProps = {}) {
     ? `${SITE_URL}${activeCategorySeo.canonicalPath}`
     : `${SITE_URL}${routeMeta.canonicalPath}`;
 
-  const pageRobots = selectedProductId && !selectedProduct
+  const pageRobots = isScannerRoute
+    ? 'noindex, nofollow'
+    : selectedProductId && !selectedProduct
     ? NOINDEX_FOLLOW_ROBOTS
     : activeCategorySeo
     ? activeCategorySeo.robots
@@ -936,6 +962,10 @@ export default function App({ initialPath }: AppProps = {}) {
     const canonicalEl = document.querySelector('link[rel="canonical"]');
     if (canonicalEl) canonicalEl.setAttribute('href', canonicalUrl);
   }, [pageTitle, pageDescription, pageRobots, canonicalUrl]);
+
+  if (isScannerRoute) {
+    return <ScannerPage />;
+  }
 
   return (
     <div className="min-h-screen bg-white font-sans text-slate-900 flex flex-col justify-between selection:bg-amber-500 selection:text-slate-950 pb-20 sm:pb-0 overflow-x-clip">
