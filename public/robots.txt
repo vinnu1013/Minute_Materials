@@ -4,6 +4,7 @@ Disallow: /api/
 Disallow: /admin
 Disallow: /cart
 Disallow: /checkout
+Disallow: /scanner
 
 User-agent: Googlebot
 Allow: /
@@ -11,11 +12,13 @@ Disallow: /api/
 Disallow: /admin
 Disallow: /cart
 Disallow: /checkout
+Disallow: /scanner
 
 User-agent: Googlebot-Image
 Allow: /
 Disallow: /api/
 Disallow: /admin
+Disallow: /scanner
 
 User-agent: Bingbot
 Allow: /
@@ -23,6 +26,7 @@ Disallow: /api/
 Disallow: /admin
 Disallow: /cart
 Disallow: /checkout
+Disallow: /scanner
 
 User-agent: OAI-SearchBot
 Allow: /
@@ -30,6 +34,7 @@ Disallow: /api/
 Disallow: /admin
 Disallow: /cart
 Disallow: /checkout
+Disallow: /scanner
 
 User-agent: ChatGPT-User
 Allow: /
@@ -37,6 +42,7 @@ Disallow: /api/
 Disallow: /admin
 Disallow: /cart
 Disallow: /checkout
+Disallow: /scanner
 
 User-agent: GPTBot
 Allow: /
@@ -44,6 +50,7 @@ Disallow: /api/
 Disallow: /admin
 Disallow: /cart
 Disallow: /checkout
+Disallow: /scanner
 
 User-agent: ClaudeBot
 Allow: /
@@ -51,6 +58,7 @@ Disallow: /api/
 Disallow: /admin
 Disallow: /cart
 Disallow: /checkout
+Disallow: /scanner
 
 User-agent: Claude-User
 Allow: /
@@ -58,6 +66,7 @@ Disallow: /api/
 Disallow: /admin
 Disallow: /cart
 Disallow: /checkout
+Disallow: /scanner
 
 User-agent: Claude-SearchBot
 Allow: /
@@ -65,6 +74,7 @@ Disallow: /api/
 Disallow: /admin
 Disallow: /cart
 Disallow: /checkout
+Disallow: /scanner
 
 User-agent: PerplexityBot
 Allow: /
@@ -72,6 +82,7 @@ Disallow: /api/
 Disallow: /admin
 Disallow: /cart
 Disallow: /checkout
+Disallow: /scanner
 
 User-agent: Perplexity-User
 Allow: /
@@ -79,6 +90,7 @@ Disallow: /api/
 Disallow: /admin
 Disallow: /cart
 Disallow: /checkout
+Disallow: /scanner
 
 User-agent: Google-Extended
 Allow: /
@@ -86,6 +98,7 @@ Disallow: /api/
 Disallow: /admin
 Disallow: /cart
 Disallow: /checkout
+Disallow: /scanner
 
 User-agent: Applebot
 Allow: /
@@ -93,6 +106,7 @@ Disallow: /api/
 Disallow: /admin
 Disallow: /cart
 Disallow: /checkout
+Disallow: /scanner
 
 User-agent: DuckAssistBot
 Allow: /
@@ -100,6 +114,7 @@ Disallow: /api/
 Disallow: /admin
 Disallow: /cart
 Disallow: /checkout
+Disallow: /scanner
 
 Sitemap: https://www.minutematerials.online/sitemap.xml
 # LLMs Summary: https://www.minutematerials.online/llms.txt

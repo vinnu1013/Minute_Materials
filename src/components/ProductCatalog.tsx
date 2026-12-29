@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef, useDeferredValue } from 'react';
 import { createPortal } from 'react-dom';
 import { buildSearchIndex, scoreProductMatch, getCorrectedQuery } from '../utils/searchUtils';
+import { getCanonicalProductPath } from '../utils/productSeo';
 import { Product, CartItem, CategoryConfig, StoreSettings } from '../types';
 import {
   ShoppingCart,
@@ -1549,7 +1550,7 @@ export const ProductCatalog: React.FC<ProductCatalogProps> = ({
                     <h3 className="font-bold text-[11px] sm:text-[13px] text-slate-900 leading-tight sm:leading-snug line-clamp-2 min-h-[1.85rem] sm:min-h-[2.3rem]">
                       {opensDetailPage ? (
                         <a
-                          href={`/product/${encodeURIComponent(product.id)}`}
+                          href={getCanonicalProductPath(product)}
                           onClick={(e) => {
                             e.preventDefault();
                             e.stopPropagation();

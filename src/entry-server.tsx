@@ -18,11 +18,30 @@ import {
 import { CANONICAL_NAP, FAQ_ITEMS } from './data/seoContent';
 import { getDeliveryZoneBySlug, resolveDeliveryZoneFromPath } from './data/deliveryZones';
 import {
+  HYDERABAD_LOCATIONS,
+  getLocationBySlug,
+  resolveLocationFromPath,
+} from './data/locations';
+import { buildLocationFaqs } from './components/LocationPage';
+import {
+  buildProductJsonLdObject,
+  buildProductSeoMetadata,
+  findProductFromSeoPath,
+  getCanonicalProductPath,
+} from './utils/productSeo';
+import { buildSitemapXml } from './utils/sitemapBuilder';
+import {
   EXPRESS_FIVE_KM_AREAS,
   getSeoLandingBySlug,
   resolveSeoLandingFromPath,
 } from './data/seoLandingPages';
 import { getCategoryDisplayName } from './data/categories';
+
+export const LOCATION_SLUGS: string[] = HYDERABAD_LOCATIONS.map((l) => l.slug);
+
+export function generateStaticSitemapXml(): string {
+  return buildSitemapXml(buildCompiledInitialProducts());
+}
 
 export interface SsrRenderResult {
   appHtml: string;
@@ -31,6 +50,7 @@ export interface SsrRenderResult {
   description: string;
   canonicalUrl: string;
   robots: string;
+  ogImage?: string;
 }
 
 function escapeAttr(value: string): string {
@@ -77,7 +97,7 @@ function buildItemListJsonLd(
     url: listUrl,
     numberOfItems: picked.length,
     itemListElement: picked.map((prod, idx) => {
-      const productUrl = `${SITE_URL}/product/${encodeURIComponent(prod.id)}`;
+      const productUrl = `${SITE_URL}${getCanonicalProductPath(prod)}`;
       return {
         '@type': 'ListItem',
         position: idx + 1,
@@ -138,39 +158,20 @@ function buildItemListJsonLd(
 }
 
 function buildProductDetailJsonLd(product: Product, canonicalUrl: string): string {
-  const categoryName = getCategoryDisplayName(product.category, ADMIN_CATEGORIES);
+  const schema = buildProductJsonLdObject(product, canonicalUrl, ADMIN_CATEGORIES);
+  return JSON.stringify(schema).replace(/</g, '\\u003c');
+}
+
+function buildLocationJsonLd(slug: string): string {
+  const loc = getLocationBySlug(slug);
+  if (!loc) return '{}';
+  const pageUrl = `${SITE_URL}/locations/${loc.slug}`;
+  const isExpress = loc.tier === 1;
+  const faqs = buildLocationFaqs(loc);
+
   const schema = {
     '@context': 'https://schema.org',
     '@graph': [
-      {
-        '@type': 'Product',
-        name: product.name,
-        url: canonicalUrl,
-        image: resolveAbsoluteImg(product.image || product.images?.[0]),
-        sku: product.sku || product.id,
-        mpn: product.partCode || product.sku || product.id,
-        category: product.subcategory ? `${categoryName} > ${product.subcategory}` : categoryName,
-        description:
-          cleanDescription(product.description) ||
-          `Buy ${product.name} online at Minute Materials with 15–30 minute express delivery across LB Nagar, Vanasthalipuram & Hyderabad.`,
-        ...(product.brand ? { brand: { '@type': 'Brand', name: product.brand } } : {}),
-        offers: {
-          '@type': 'Offer',
-          priceCurrency: 'INR',
-          price: Number(product.price || 0).toFixed(2),
-          availability:
-            product.stockStatus === 'out_of_stock'
-              ? 'https://schema.org/OutOfStock'
-              : 'https://schema.org/InStock',
-          itemCondition: 'https://schema.org/NewCondition',
-          url: canonicalUrl,
-          seller: {
-            '@type': 'HardwareStore',
-            name: CANONICAL_NAP.brandName,
-            telephone: CANONICAL_NAP.phoneE164,
-          },
-        },
-      },
       {
         '@type': 'BreadcrumbList',
         itemListElement: [
@@ -178,11 +179,77 @@ function buildProductDetailJsonLd(product: Product, canonicalUrl: string): strin
           {
             '@type': 'ListItem',
             position: 2,
-            name: categoryName,
-            item: `${SITE_URL}/?category=${encodeURIComponent(product.category || 'all')}`,
+            name: `${loc.name}, Hyderabad`,
+            item: pageUrl,
           },
-          { '@type': 'ListItem', position: 3, name: product.name, item: canonicalUrl },
         ],
+      },
+      {
+        '@type': 'LocalBusiness',
+        '@id': `${pageUrl}#localbusiness`,
+        name: `${CANONICAL_NAP.brandName} — ${loc.name}`,
+        description: isExpress
+          ? `15–30 min express plumbing, electrical & hardware delivery in ${loc.name}, Hyderabad from our Chinthalkunta / LB Nagar hub.`
+          : `Same-day bulk plumbing, electrical & hardware supply in ${loc.name}, Hyderabad for builders, contractors & apartments.`,
+        url: pageUrl,
+        telephone: CANONICAL_NAP.phoneE164,
+        email: CANONICAL_NAP.email,
+        image: `${SITE_URL}/og-banner.jpg`,
+        priceRange: '₹₹',
+        openingHours: 'Mo-Su 06:00-23:00',
+        address: {
+          '@type': 'PostalAddress',
+          streetAddress: CANONICAL_NAP.streetAddress,
+          addressLocality: CANONICAL_NAP.city,
+          addressRegion: CANONICAL_NAP.region,
+          postalCode: CANONICAL_NAP.postalCode,
+          addressCountry: CANONICAL_NAP.country,
+        },
+        geo: {
+          '@type': 'GeoCoordinates',
+          latitude: loc.lat,
+          longitude: loc.lng,
+        },
+        areaServed: {
+          '@type': 'Place',
+          name: `${loc.name}, Hyderabad, Telangana`,
+          geo: {
+            '@type': 'GeoCoordinates',
+            latitude: loc.lat,
+            longitude: loc.lng,
+          },
+        },
+      },
+      {
+        '@type': 'Service',
+        name: `Plumbing, Electrical & Hardware Materials in ${loc.name}, Hyderabad`,
+        serviceType: isExpress
+          ? 'Express Hardware & Material Delivery'
+          : 'Bulk Construction Material Supply',
+        description: loc.localOverview,
+        url: pageUrl,
+        provider: {
+          '@type': 'HardwareStore',
+          '@id': `${SITE_URL}/#organization`,
+          name: CANONICAL_NAP.brandName,
+          telephone: CANONICAL_NAP.phoneE164,
+        },
+        areaServed: {
+          '@type': 'Place',
+          name: `${loc.name}, Hyderabad, Telangana`,
+        },
+      },
+      {
+        '@type': 'FAQPage',
+        url: pageUrl,
+        mainEntity: faqs.map((f) => ({
+          '@type': 'Question',
+          name: f.question,
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: f.answer,
+          },
+        })),
       },
     ],
   };
@@ -371,7 +438,7 @@ function buildSeoLandingJsonLd(slug: string, allProducts: Product[]): string {
           item: {
             '@type': 'Product',
             name: prod.name,
-            url: `${SITE_URL}/product/${encodeURIComponent(prod.id)}`,
+            url: `${SITE_URL}${getCanonicalProductPath(prod)}`,
             image: resolveAbsoluteImg(prod.image || prod.images?.[0]),
             sku: prod.sku || prod.id,
             ...(prod.brand ? { brand: { '@type': 'Brand', name: prod.brand } } : {}),
@@ -419,11 +486,14 @@ export function renderRoute(url: string): SsrRenderResult {
   let canonicalUrl = `${SITE_URL}/`;
   let robots = DEFAULT_ROBOTS;
   let productJsonLd = '';
+  let ogImage = `${SITE_URL}/og-banner.jpg`;
 
   const isScannerRoute = /^\/scanner\/?$/i.test(pathname);
   const landingSlug = resolveSeoLandingFromPath(pathname);
+  const locationSlug = resolveLocationFromPath(pathname);
   const zoneSlug = resolveDeliveryZoneFromPath(pathname);
   const prodMatch = pathname.match(/^\/product\/([^/?#]+)/i);
+  const isProductsSeoRoute = /^\/products\/[^/?#]+\/[^/?#]+\/?$/i.test(pathname);
 
   if (isScannerRoute) {
     title = 'Minute Materials — Quick Links';
@@ -440,6 +510,18 @@ export function renderRoute(url: string): SsrRenderResult {
       robots = landingMeta.robots || DEFAULT_ROBOTS;
     }
     productJsonLd = buildSeoLandingJsonLd(landingSlug, allProducts);
+  } else if (locationSlug) {
+    const loc = getLocationBySlug(locationSlug);
+    if (loc) {
+      title = `Plumbing, Electrical & Hardware in ${loc.name}, Hyderabad | Minute Materials`;
+      description =
+        loc.tier === 1
+          ? `Express 15–30 min delivery of Ashirvad pipes, Polycab wires, Anchor switches & hardware in ${loc.name}, Hyderabad (${loc.distanceFromHub} from LB Nagar hub). Zero-login WhatsApp ordering (${CANONICAL_NAP.phoneDisplay}).`
+          : `Same-day bulk plumbing, electrical & hardware supply in ${loc.name}, Hyderabad for builders, contractors & apartments. Ashirvad, Sudhakar, Polycab & Anchor stock via WhatsApp (${CANONICAL_NAP.phoneDisplay}).`;
+      canonicalUrl = `${SITE_URL}/locations/${loc.slug}`;
+      robots = DEFAULT_ROBOTS;
+    }
+    productJsonLd = buildLocationJsonLd(locationSlug);
   } else if (zoneSlug) {
     const zoneMeta = getDeliveryZoneMeta(zoneSlug);
     if (zoneMeta) {
@@ -449,17 +531,25 @@ export function renderRoute(url: string): SsrRenderResult {
       robots = zoneMeta.robots || DEFAULT_ROBOTS;
     }
     productJsonLd = buildDeliveryZoneJsonLd(zoneSlug);
-  } else if (prodMatch && prodMatch[1]) {
-    let decodedId = prodMatch[1];
-    try {
-      decodedId = decodeURIComponent(prodMatch[1]);
-    } catch {}
-    const product = allProducts.find((p) => p.id === decodedId);
+  } else if ((prodMatch && prodMatch[1]) || isProductsSeoRoute) {
+    let product: Product | null = null;
+    if (prodMatch && prodMatch[1]) {
+      let decodedId = prodMatch[1];
+      try {
+        decodedId = decodeURIComponent(prodMatch[1]);
+      } catch {}
+      product = allProducts.find((p) => p.id === decodedId) || null;
+    } else {
+      product = findProductFromSeoPath(pathname, allProducts);
+    }
+
     if (product) {
       const canonicalProd = resolveCanonicalProduct(product, allProducts);
-      canonicalUrl = `${SITE_URL}/product/${encodeURIComponent(canonicalProd.id)}`;
-      title = `${product.name.slice(0, 38)} | Minute Materials`;
-      description = `Buy ${product.name} online at Minute Materials with 15–30 minute express delivery across LB Nagar, Vanasthalipuram & Hyderabad.`;
+      const prodMeta = buildProductSeoMetadata(product, canonicalProd, ADMIN_CATEGORIES);
+      canonicalUrl = prodMeta.canonicalUrl;
+      title = prodMeta.title;
+      description = prodMeta.description;
+      ogImage = prodMeta.ogImage;
       productJsonLd = buildProductDetailJsonLd(product, canonicalUrl);
     } else {
       robots = NOINDEX_FOLLOW_ROBOTS;
@@ -523,6 +613,7 @@ export function renderRoute(url: string): SsrRenderResult {
     description,
     canonicalUrl,
     robots,
+    ogImage,
   };
 }
 
@@ -532,6 +623,7 @@ export function injectSsrIntoHtml(templateHtml: string, result: SsrRenderResult)
   const safeDescAttr = escapeAttr(result.description);
   const safeCanonical = escapeAttr(result.canonicalUrl);
   const safeRobots = escapeAttr(result.robots);
+  const safeOgImage = escapeAttr(result.ogImage || `${SITE_URL}/og-banner.jpg`);
 
   let html = templateHtml;
 
@@ -565,12 +657,24 @@ export function injectSsrIntoHtml(templateHtml: string, result: SsrRenderResult)
     `$1${safeCanonical}$2`
   );
   html = html.replace(
+    /(<meta\b[^>]*\bproperty="og:image"[^>]*\bcontent=")[^"]*(")/i,
+    `$1${safeOgImage}$2`
+  );
+  html = html.replace(
+    /(<meta\b[^>]*\bproperty="og:image:secure_url"[^>]*\bcontent=")[^"]*(")/i,
+    `$1${safeOgImage}$2`
+  );
+  html = html.replace(
     /(<meta\b[^>]*\bname="twitter:title"[^>]*\bcontent=")[^"]*(")/i,
     `$1${safeTitleAttr}$2`
   );
   html = html.replace(
     /(<meta\b[^>]*\bname="twitter:description"[^>]*\bcontent=")[^"]*(")/i,
     `$1${safeDescAttr}$2`
+  );
+  html = html.replace(
+    /(<meta\b[^>]*\bname="twitter:image"[^>]*\bcontent=")[^"]*(")/i,
+    `$1${safeOgImage}$2`
   );
   html = html.replace(
     /(<link\b[^>]*\brel="canonical"[^>]*\bhref=")[^"]*(")/i,

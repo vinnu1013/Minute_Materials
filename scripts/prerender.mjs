@@ -55,9 +55,20 @@ async function runPrerender() {
   });
 
   const serverEntryUrl = pathToFileURL(path.join(ssrOutDir, 'entry-server.mjs')).href;
-  const { renderRoute, injectSsrIntoHtml } = await import(serverEntryUrl);
+  const {
+    renderRoute,
+    injectSsrIntoHtml,
+    LOCATION_SLUGS,
+    generateStaticSitemapXml,
+  } = await import(serverEntryUrl);
 
-  for (const routePath of ROUTES_TO_PRERENDER) {
+  const locationRoutes = Array.isArray(LOCATION_SLUGS)
+    ? LOCATION_SLUGS.map((slug) => `/locations/${slug}`)
+    : [];
+
+  const allRoutes = [...ROUTES_TO_PRERENDER, ...locationRoutes];
+
+  for (const routePath of allRoutes) {
     const rendered = renderRoute(routePath);
     const fullHtml = injectSsrIntoHtml(templateHtml, rendered);
 
@@ -68,7 +79,14 @@ async function runPrerender() {
 
     fs.mkdirSync(path.dirname(outFile), { recursive: true });
     fs.writeFileSync(outFile, fullHtml, 'utf-8');
-    console.log(`[Prerender] Generated ${path.relative(rootDir, outFile)}`);
+  }
+  console.log(`[Prerender] Generated ${allRoutes.length} prerendered HTML routes.`);
+
+  if (typeof generateStaticSitemapXml === 'function') {
+    const sitemapXml = generateStaticSitemapXml();
+    fs.writeFileSync(path.join(distDir, 'sitemap.xml'), sitemapXml, 'utf-8');
+    fs.writeFileSync(path.join(rootDir, 'public', 'sitemap.xml'), sitemapXml, 'utf-8');
+    console.log('[Prerender] Generated dist/sitemap.xml and public/sitemap.xml.');
   }
 
   fs.rmSync(ssrOutDir, { recursive: true, force: true });

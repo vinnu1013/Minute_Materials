@@ -127,6 +127,14 @@
       "destination": "/scanner/index.html"
     },
     {
+      "source": "/locations/:slug",
+      "destination": "/locations/:slug/index.html"
+    },
+    {
+      "source": "/products/:category/:slug",
+      "destination": "/index.html"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }

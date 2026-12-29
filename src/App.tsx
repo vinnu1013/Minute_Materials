@@ -17,6 +17,7 @@ import { ProductDetailPage } from './components/ProductDetailPage';
 import { HomeAeoGeoGuide } from './components/HomeAeoGeoGuide';
 import { DeliveryZonePage } from './components/DeliveryZonePage';
 import { SeoLandingPage } from './components/SeoLandingPage';
+import { LocationPage } from './components/LocationPage';
 import { ScannerPage } from './components/ScannerPage';
 import { registerWebMcpTools } from './utils/webmcp';
 import { initGlobalClickFeedback } from './utils/clickFeedback';
@@ -32,6 +33,12 @@ import {
   resolvePageFromPath,
 } from './utils/seoMeta';
 import { getDeliveryZoneBySlug, resolveDeliveryZoneFromPath } from './data/deliveryZones';
+import { getLocationBySlug, resolveLocationFromPath } from './data/locations';
+import {
+  buildProductSeoMetadata,
+  findProductFromSeoPath,
+  getCanonicalProductPath,
+} from './utils/productSeo';
 import {
   getSeoLandingBySlug,
   resolveSeoLandingFromPath,
@@ -55,17 +62,24 @@ import {
 import { groupProductsByBaseName, getProductGroupKey } from './utils/productGrouping';
 import { WhatsAppDancingAnimeIcon } from './components/BrandIcons';
 
-function resolveProductIdFromPath(pathname: string): string | null {
+function resolveProductIdFromPath(pathname: string, allProducts: Product[]): string | null {
   const cleanPath = (pathname || '').split('?')[0].split('#')[0];
-  const match = cleanPath.match(/^\/product\/([^/?#]+)/i);
-  if (match && match[1]) {
+  const legacyMatch = cleanPath.match(/^\/product\/([^/?#]+)/i);
+  if (legacyMatch && legacyMatch[1]) {
     try {
-      return decodeURIComponent(match[1]);
+      return decodeURIComponent(legacyMatch[1]);
     } catch {
-      return match[1];
+      return legacyMatch[1];
     }
   }
+  const seoMatch = findProductFromSeoPath(cleanPath, allProducts);
+  if (seoMatch) return seoMatch.id;
   return null;
+}
+
+function isProductSeoPath(pathname: string): boolean {
+  const cleanPath = (pathname || '').split('?')[0].split('#')[0];
+  return /^\/products\/[^/?#]+\/[^/?#]+\/?$/i.test(cleanPath);
 }
 
 function isScannerPath(pathname: string): boolean {
@@ -199,10 +213,18 @@ export default function App({ initialPath }: AppProps = {}) {
   );
   const [activeSubcategory, setActiveSubcategory] = useState('all');
   const [selectedProductId, setSelectedProductId] = useState<string | null>(() =>
-    resolveProductIdFromPath(resolvedBootPathname)
+    resolveProductIdFromPath(resolvedBootPathname, buildCompiledInitialProducts())
+  );
+  const [hasMissingProductUrl, setHasMissingProductUrl] = useState<boolean>(
+    () =>
+      isProductSeoPath(resolvedBootPathname) &&
+      !resolveProductIdFromPath(resolvedBootPathname, buildCompiledInitialProducts())
   );
   const [activeDeliveryZoneSlug, setActiveDeliveryZoneSlug] = useState<string | null>(() =>
     resolveDeliveryZoneFromPath(resolvedBootPathname)
+  );
+  const [activeLocationSlug, setActiveLocationSlug] = useState<string | null>(() =>
+    resolveLocationFromPath(resolvedBootPathname)
   );
   const [activeLandingSlug, setActiveLandingSlug] = useState<SeoLandingSlug | null>(() =>
     resolveSeoLandingFromPath(resolvedBootPathname)
@@ -218,14 +240,16 @@ export default function App({ initialPath }: AppProps = {}) {
   const handleOpenProductDetail = (targetProduct: Product) => {
     if (!targetProduct || !targetProduct.id) return;
     setActiveDeliveryZoneSlug(null);
+    setActiveLocationSlug(null);
     setActiveLandingSlug(null);
+    setHasMissingProductUrl(false);
     setSelectedProductId(targetProduct.id);
     setActivePage('home');
     if (isAdmin) {
       setIsAdmin(false);
     }
     if (typeof window !== 'undefined') {
-      const targetUrl = `/product/${encodeURIComponent(targetProduct.id)}`;
+      const targetUrl = getCanonicalProductPath(targetProduct);
       if (window.location.pathname !== targetUrl) {
         window.history.pushState(null, '', targetUrl);
       }
@@ -235,6 +259,8 @@ export default function App({ initialPath }: AppProps = {}) {
 
   const handleNavigateDeliveryZone = (slug: string) => {
     setSelectedProductId(null);
+    setHasMissingProductUrl(false);
+    setActiveLocationSlug(null);
     setActiveLandingSlug(null);
     setActivePage('home');
     setActiveDeliveryZoneSlug(slug);
@@ -250,9 +276,30 @@ export default function App({ initialPath }: AppProps = {}) {
     }
   };
 
+  const handleNavigateLocation = (slug: string) => {
+    setSelectedProductId(null);
+    setHasMissingProductUrl(false);
+    setActiveDeliveryZoneSlug(null);
+    setActiveLandingSlug(null);
+    setActivePage('home');
+    setActiveLocationSlug(slug);
+    if (isAdmin) {
+      setIsAdmin(false);
+    }
+    if (typeof window !== 'undefined') {
+      const targetUrl = `/locations/${slug}`;
+      if (window.location.pathname !== targetUrl) {
+        window.history.pushState(null, '', targetUrl);
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
   const handleNavigateLandingPage = (slug: SeoLandingSlug) => {
     setSelectedProductId(null);
+    setHasMissingProductUrl(false);
     setActiveDeliveryZoneSlug(null);
+    setActiveLocationSlug(null);
     setActivePage('home');
     setActiveLandingSlug(slug);
     if (isAdmin) {
@@ -269,7 +316,9 @@ export default function App({ initialPath }: AppProps = {}) {
 
   const handleNavigatePage = (page: CompanyPageId, skipScroll = false) => {
     setSelectedProductId(null);
+    setHasMissingProductUrl(false);
     setActiveDeliveryZoneSlug(null);
+    setActiveLocationSlug(null);
     setActiveLandingSlug(null);
     setActivePage(page);
     if (isAdmin) {
@@ -296,8 +345,10 @@ export default function App({ initialPath }: AppProps = {}) {
       if (isScannerPath(window.location.pathname)) {
         setIsScannerRoute(true);
         setActiveDeliveryZoneSlug(null);
+        setActiveLocationSlug(null);
         setActiveLandingSlug(null);
         setSelectedProductId(null);
+        setHasMissingProductUrl(false);
         setActivePage('home');
         return;
       }
@@ -318,8 +369,21 @@ export default function App({ initialPath }: AppProps = {}) {
       const landingSlug = resolveSeoLandingFromPath(window.location.pathname);
       if (landingSlug) {
         setActiveLandingSlug(landingSlug);
+        setActiveLocationSlug(null);
         setActiveDeliveryZoneSlug(null);
         setSelectedProductId(null);
+        setHasMissingProductUrl(false);
+        setActivePage('home');
+        return;
+      }
+
+      const locSlug = resolveLocationFromPath(window.location.pathname);
+      if (locSlug) {
+        setActiveLocationSlug(locSlug);
+        setActiveLandingSlug(null);
+        setActiveDeliveryZoneSlug(null);
+        setSelectedProductId(null);
+        setHasMissingProductUrl(false);
         setActivePage('home');
         return;
       }
@@ -327,17 +391,31 @@ export default function App({ initialPath }: AppProps = {}) {
       const zoneSlug = resolveDeliveryZoneFromPath(window.location.pathname);
       if (zoneSlug) {
         setActiveLandingSlug(null);
+        setActiveLocationSlug(null);
         setActiveDeliveryZoneSlug(zoneSlug);
         setSelectedProductId(null);
+        setHasMissingProductUrl(false);
         setActivePage('home');
         return;
       }
 
-      const prodId = resolveProductIdFromPath(window.location.pathname);
+      const prodId = resolveProductIdFromPath(window.location.pathname, productsRef.current);
       if (prodId) {
         setActiveLandingSlug(null);
+        setActiveLocationSlug(null);
         setActiveDeliveryZoneSlug(null);
         setSelectedProductId(prodId);
+        setHasMissingProductUrl(false);
+        setActivePage('home');
+        return;
+      }
+
+      if (isProductSeoPath(window.location.pathname)) {
+        setActiveLandingSlug(null);
+        setActiveLocationSlug(null);
+        setActiveDeliveryZoneSlug(null);
+        setSelectedProductId(null);
+        setHasMissingProductUrl(true);
         setActivePage('home');
         return;
       }
@@ -353,8 +431,10 @@ export default function App({ initialPath }: AppProps = {}) {
       }
 
       setActiveLandingSlug(null);
+      setActiveLocationSlug(null);
       setActiveDeliveryZoneSlug(null);
       setSelectedProductId(null);
+      setHasMissingProductUrl(false);
       setActivePage(resolvePageFromPath(window.location.pathname));
     };
 
@@ -919,6 +999,10 @@ export default function App({ initialPath }: AppProps = {}) {
     ? getDeliveryZoneBySlug(activeDeliveryZoneSlug) || null
     : null;
 
+  const activeLocation = activeLocationSlug
+    ? getLocationBySlug(activeLocationSlug) || null
+    : null;
+
   const activeLandingPage = activeLandingSlug
     ? getSeoLandingBySlug(activeLandingSlug) || null
     : null;
@@ -940,9 +1024,15 @@ export default function App({ initialPath }: AppProps = {}) {
       })()
     : null;
 
+  const productSeoMeta =
+    selectedProduct && canonicalProduct
+      ? buildProductSeoMetadata(selectedProduct, canonicalProduct, categories)
+      : null;
+
   const activeCategorySeo =
     !selectedProduct &&
     !activeDeliveryZone &&
+    !activeLocation &&
     !activeLandingPage &&
     activePage === 'home' &&
     activeCategory !== 'all'
@@ -953,12 +1043,23 @@ export default function App({ initialPath }: AppProps = {}) {
   const landingMeta = activeLandingPage ? getSeoLandingMeta(activeLandingPage.slug) : null;
   const routeMeta = ROUTE_META[activePage] || ROUTE_META.home;
 
+  const locationTitle = activeLocation
+    ? `Plumbing, Electrical & Hardware in ${activeLocation.name}, Hyderabad | Minute Materials`
+    : null;
+  const locationDescription = activeLocation
+    ? activeLocation.tier === 1
+      ? `Express 15–30 min delivery of Ashirvad pipes, Polycab wires, Anchor switches & hardware in ${activeLocation.name}, Hyderabad (${activeLocation.distanceFromHub} from LB Nagar hub). Zero-login WhatsApp ordering (+91 83328 69926).`
+      : `Same-day bulk plumbing, electrical & hardware supply in ${activeLocation.name}, Hyderabad for builders, contractors & apartments. Ashirvad, Sudhakar, Polycab & Anchor stock via WhatsApp (+91 83328 69926).`
+    : null;
+
   const pageTitle = isScannerRoute
     ? 'Minute Materials — Quick Links'
-    : selectedProduct
-    ? `${selectedProduct.name.slice(0, 38)} | Minute Materials`
+    : productSeoMeta
+    ? productSeoMeta.title
     : landingMeta
     ? landingMeta.title
+    : locationTitle
+    ? locationTitle
     : zoneMeta
     ? zoneMeta.title
     : activeCategorySeo
@@ -967,10 +1068,12 @@ export default function App({ initialPath }: AppProps = {}) {
 
   const pageDescription = isScannerRoute
     ? 'Connect with Minute Materials on WhatsApp, Instagram, or visit minutematerials.online.'
-    : selectedProduct
-    ? `Buy ${selectedProduct.name} online at Minute Materials with 15–30 minute express delivery across LB Nagar, Vanasthalipuram & Hyderabad.`
+    : productSeoMeta
+    ? productSeoMeta.description
     : landingMeta
     ? landingMeta.description
+    : locationDescription
+    ? locationDescription
     : zoneMeta
     ? zoneMeta.description
     : activeCategorySeo
@@ -979,19 +1082,25 @@ export default function App({ initialPath }: AppProps = {}) {
 
   const canonicalUrl = isScannerRoute
     ? `${SITE_URL}/scanner`
-    : canonicalProduct
-    ? `${SITE_URL}/product/${encodeURIComponent(canonicalProduct.id)}`
+    : productSeoMeta
+    ? productSeoMeta.canonicalUrl
     : landingMeta
     ? `${SITE_URL}${landingMeta.canonicalPath}`
+    : activeLocation
+    ? `${SITE_URL}/locations/${activeLocation.slug}`
     : zoneMeta
     ? `${SITE_URL}${zoneMeta.canonicalPath}`
     : activeCategorySeo
     ? `${SITE_URL}${activeCategorySeo.canonicalPath}`
     : `${SITE_URL}${routeMeta.canonicalPath}`;
 
+  const pageOgImage = productSeoMeta
+    ? productSeoMeta.ogImage
+    : `${SITE_URL}/og-banner.jpg`;
+
   const pageRobots = isScannerRoute
     ? 'noindex, nofollow'
-    : selectedProductId && !selectedProduct
+    : (selectedProductId && !selectedProduct) || hasMissingProductUrl
     ? NOINDEX_FOLLOW_ROBOTS
     : activeCategorySeo
     ? activeCategorySeo.robots
@@ -1014,12 +1123,15 @@ export default function App({ initialPath }: AppProps = {}) {
     setMeta('meta[property="og:title"]', pageTitle);
     setMeta('meta[property="og:description"]', pageDescription);
     setMeta('meta[property="og:url"]', canonicalUrl);
+    setMeta('meta[property="og:image"]', pageOgImage);
+    setMeta('meta[property="og:image:secure_url"]', pageOgImage);
     setMeta('meta[name="twitter:title"]', pageTitle);
     setMeta('meta[name="twitter:description"]', pageDescription);
+    setMeta('meta[name="twitter:image"]', pageOgImage);
 
     const canonicalEl = document.querySelector('link[rel="canonical"]');
     if (canonicalEl) canonicalEl.setAttribute('href', canonicalUrl);
-  }, [pageTitle, pageDescription, pageRobots, canonicalUrl]);
+  }, [pageTitle, pageDescription, pageRobots, canonicalUrl, pageOgImage]);
 
   if (isScannerRoute) {
     return <ScannerPage />;
@@ -1068,7 +1180,11 @@ export default function App({ initialPath }: AppProps = {}) {
             setActiveSubcategory(sub || 'all');
             setSearchTerm('');
             const wasSubpage = Boolean(
-              selectedProductId || activePage !== 'home' || activeLandingSlug || activeDeliveryZoneSlug
+              selectedProductId ||
+                activePage !== 'home' ||
+                activeLandingSlug ||
+                activeLocationSlug ||
+                activeDeliveryZoneSlug
             );
             handleNavigatePage('home', true);
               if (wasSubpage) {
@@ -1103,8 +1219,14 @@ export default function App({ initialPath }: AppProps = {}) {
             onCloseAdmin={() => {
               setIsAdmin(false);
               if (typeof window !== 'undefined') {
-                const restorePath = selectedProductId
-                  ? `/product/${encodeURIComponent(selectedProductId)}`
+                const restorePath = selectedProduct
+                  ? getCanonicalProductPath(selectedProduct)
+                  : activeLocation
+                  ? `/locations/${activeLocation.slug}`
+                  : activeLandingPage
+                  ? `/${activeLandingPage.slug}`
+                  : activeDeliveryZone
+                  ? `/delivery/${activeDeliveryZone.slug}`
                   : PAGE_PATHS[activePage];
                 window.history.replaceState(null, '', restorePath);
               }
@@ -1123,6 +1245,8 @@ export default function App({ initialPath }: AppProps = {}) {
               onOpenCart={() => setIsCartOpen(true)}
               onOpenWhatsAppForProduct={handleOpenWhatsAppForProduct}
               onSelectProduct={handleOpenProductDetail}
+              onNavigateLocation={handleNavigateLocation}
+              onNavigateLandingPage={handleNavigateLandingPage}
               onBackToCatalog={(cat, sub) => {
                 if (cat) setActiveCategory(cat);
                 setActiveSubcategory(sub || 'all');
@@ -1158,6 +1282,25 @@ export default function App({ initialPath }: AppProps = {}) {
               }}
               onOpenSlipModal={() => setActiveBookingModal('image_upload')}
               onOpenTechnicianModal={() => setActiveBookingModal('technician_booking')}
+            />
+          </main>
+        ) : activeLocation ? (
+          <main id="main-content" key={`loc-${activeLocation.slug}`} className="animate-view-enter">
+            <LocationPage
+              location={activeLocation}
+              onNavigateHome={() => handleNavigatePage('home')}
+              onNavigateLocation={handleNavigateLocation}
+              onNavigateLandingPage={handleNavigateLandingPage}
+              onSelectCatalogCategory={(cat) => {
+                setActiveCategory(cat);
+                setActiveSubcategory('all');
+                setSearchTerm('');
+                handleNavigatePage('home', true);
+                setTimeout(() => {
+                  document.getElementById('product-catalog')?.scrollIntoView({ behavior: 'smooth' });
+                }, 60);
+              }}
+              onOpenSlipModal={() => setActiveBookingModal('image_upload')}
             />
           </main>
         ) : activeDeliveryZone ? (
@@ -1235,6 +1378,7 @@ export default function App({ initialPath }: AppProps = {}) {
             <HomeAeoGeoGuide
               onNavigatePage={handleNavigatePage}
               onNavigateZone={handleNavigateDeliveryZone}
+              onNavigateLocation={handleNavigateLocation}
               onSelectCategory={(cat) => {
                 setActiveCategory(cat);
                 setActiveSubcategory('all');

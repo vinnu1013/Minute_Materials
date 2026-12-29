@@ -9,6 +9,7 @@ import {
   resolveSafeCachedFile,
   validateSafeRemoteUrl,
 } from './src/utils/imageMirror';
+import { buildSitemapXml } from './src/utils/sitemapBuilder';
 
 const otpStore: Record<string, { otp: string; expiresAt: number }> = {};
 const payments: Array<{
@@ -530,109 +531,11 @@ ${itemsXml}
     }
   });
 
-  // Dynamic XML Sitemap: excludes 0-SKU categories and duplicate variant URLs
+  // Dynamic XML Sitemap: single source of truth shared with build-time prerender
   app.get('/sitemap.xml', async (_req, res) => {
     try {
-      const [products, categories] = await Promise.all([
-        dbManager.getProducts(),
-        dbManager.getCategories(),
-      ]);
-      const baseUrl = 'https://www.minutematerials.online';
-      const today = new Date().toISOString().split('T')[0];
-      const esc = (v: unknown) =>
-        String(v ?? '')
-          .replace(/&/g, '&amp;')
-          .replace(/</g, '&lt;')
-          .replace(/>/g, '&gt;')
-          .replace(/"/g, '&quot;')
-          .replace(/'/g, '&apos;');
-
-      const inStockProducts = (products as any[]).filter(
-        (p) => p && p.id && p.stockStatus !== 'out_of_stock'
-      );
-      const countByCat = new Map<string, number>();
-      for (const p of inStockProducts) {
-        const key = String(p.category || '').toLowerCase();
-        if (key) countByCat.set(key, (countByCat.get(key) || 0) + 1);
-      }
-
-      const urls: Array<{ loc: string; changefreq: string; priority: string }> = [
-        { loc: `${baseUrl}/`, changefreq: 'daily', priority: '1.0' },
-        { loc: `${baseUrl}/categories`, changefreq: 'weekly', priority: '0.9' },
-        { loc: `${baseUrl}/about`, changefreq: 'monthly', priority: '0.8' },
-        { loc: `${baseUrl}/blog`, changefreq: 'weekly', priority: '0.8' },
-        { loc: `${baseUrl}/faqs`, changefreq: 'weekly', priority: '0.8' },
-        { loc: `${baseUrl}/contact`, changefreq: 'monthly', priority: '0.8' },
-        { loc: `${baseUrl}/privacy-policy`, changefreq: 'yearly', priority: '0.4' },
-        { loc: `${baseUrl}/terms`, changefreq: 'yearly', priority: '0.4' },
-      ];
-
-      // Include only active non-empty categories
-      for (const c of categories as any[]) {
-        const cid = String(c?.id || '').toLowerCase();
-        if (!cid || cid === 'all') continue;
-        if ((countByCat.get(cid) || 0) === 0) continue;
-        urls.push({
-          loc: `${baseUrl}/?category=${encodeURIComponent(cid)}`,
-          changefreq: 'daily',
-          priority: '0.9',
-        });
-      }
-
-      // Include all 6 hyperlocal Hyderabad delivery zone pages
-      const zoneSlugs = [
-        'lb-nagar',
-        'vanasthalipuram',
-        'hastinapuram',
-        'nagole',
-        'kothapet',
-        'uppal',
-      ];
-      for (const slug of zoneSlugs) {
-        urls.push({
-          loc: `${baseUrl}/delivery/${slug}`,
-          changefreq: 'weekly',
-          priority: slug === 'lb-nagar' || slug === 'vanasthalipuram' ? '0.9' : '0.85',
-        });
-      }
-
-      // Deduplicate variant URLs: emit one canonical in-stock product URL per (brand + baseName + category)
-      const seenGroups = new Set<string>();
-      for (const p of inStockProducts) {
-        const base = String(p.baseName || p.name || '')
-          .toLowerCase()
-          .replace(/\s+/g, ' ')
-          .trim();
-        const brand = String(p.brand || '')
-          .toLowerCase()
-          .trim();
-        const cat = String(p.category || '')
-          .toLowerCase()
-          .trim();
-        const groupKey = `${cat}::${brand}::${base}`;
-        if (seenGroups.has(groupKey)) continue;
-        seenGroups.add(groupKey);
-        urls.push({
-          loc: `${baseUrl}/product/${encodeURIComponent(p.id)}`,
-          changefreq: 'daily',
-          priority: '0.8',
-        });
-      }
-
-      const xml = `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${urls
-  .map(
-    (u) => `  <url>
-    <loc>${esc(u.loc)}</loc>
-    <lastmod>${today}</lastmod>
-    <changefreq>${u.changefreq}</changefreq>
-    <priority>${u.priority}</priority>
-  </url>`
-  )
-  .join('\n')}
-</urlset>`;
-
+      const products = await dbManager.getProducts();
+      const xml = buildSitemapXml(products as Product[]);
       res.setHeader('Content-Type', 'application/xml; charset=utf-8');
       res.setHeader('Cache-Control', 'public, max-age=1800');
       res.send(xml);

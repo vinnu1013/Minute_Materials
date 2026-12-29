@@ -41,6 +41,12 @@ import {
   ProductGroup,
 } from '../utils/productGrouping';
 import { SizeSelectorModal } from './SizeSelectorModal';
+import {
+  buildProductSemanticInfo,
+  getCanonicalProductPath,
+} from '../utils/productSeo';
+import { TIER_1_LOCATIONS } from '../data/locations';
+import type { SeoLandingSlug } from '../data/seoLandingPages';
 
 interface ProductDetailPageProps {
   product: Product;
@@ -55,6 +61,8 @@ interface ProductDetailPageProps {
   onSelectProduct: (product: Product) => void;
   onBackToCatalog: (category?: string, subcategory?: string) => void;
   onNavigateHome: () => void;
+  onNavigateLocation?: (slug: string) => void;
+  onNavigateLandingPage?: (slug: SeoLandingSlug) => void;
   isAdmin?: boolean;
   onEditProductInAdmin?: (product: Product) => void;
 }
@@ -90,6 +98,8 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
   onSelectProduct,
   onBackToCatalog,
   onNavigateHome,
+  onNavigateLocation,
+  onNavigateLandingPage,
   isAdmin = false,
   onEditProductInAdmin,
 }) => {
@@ -1468,7 +1478,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                         )}
                         <h3 className="text-xs sm:text-sm font-bold text-slate-900 line-clamp-2 leading-snug min-h-[2.25rem]">
                           <a
-                            href={`/product/${encodeURIComponent(simProd.id)}`}
+                            href={getCanonicalProductPath(simProd)}
                             onClick={(e) => {
                               e.preventDefault();
                               e.stopPropagation();
@@ -1585,6 +1595,121 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
             </div>
           )}
         </section>
+
+        {/* Natural Semantic Field Terms, Applications, Area Links & Product FAQs */}
+        {(() => {
+          const semantic = buildProductSemanticInfo(activeVariant, categories);
+          const catLower = (activeVariant.category || '').toLowerCase();
+          const catLandingSlug: SeoLandingSlug = catLower.includes('plumb')
+            ? 'plumbing-materials-lb-nagar'
+            : catLower.includes('electr')
+            ? 'electrical-materials-lb-nagar'
+            : 'hardware-supplies-lb-nagar';
+          return (
+            <section
+              aria-label="Product trade terms, applications and FAQs"
+              className="mt-6 sm:mt-8 space-y-5 pb-4"
+            >
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="bg-white border border-slate-200/90 rounded-2xl p-4 sm:p-5 space-y-2.5 shadow-2xs">
+                  <h2 className="text-sm sm:text-base font-black text-slate-900">
+                    Common Trade &amp; Technician Names
+                  </h2>
+                  <p className="text-xs text-slate-600 leading-relaxed">
+                    Contractors and technicians commonly look for this{' '}
+                    {categoryName.toLowerCase()} item under related field terms:
+                  </p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {semantic.tradeAliases.map((alias) => (
+                      <span
+                        key={alias}
+                        className="px-2.5 py-1 rounded-md bg-slate-50 border border-slate-200 text-[11px] font-semibold text-slate-700"
+                      >
+                        {alias}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="bg-white border border-slate-200/90 rounded-2xl p-4 sm:p-5 space-y-2.5 shadow-2xs">
+                  <h2 className="text-sm sm:text-base font-black text-slate-900">
+                    Typical Jobsite Applications
+                  </h2>
+                  <ul className="space-y-1.5 text-xs text-slate-700">
+                    {semantic.typicalApplications.map((app) => (
+                      <li key={app} className="flex items-start gap-2">
+                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" aria-hidden="true" />
+                        <span>{app}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  <div className="pt-2 border-t border-slate-100 flex flex-wrap gap-2 text-[11px] font-bold">
+                    <a
+                      href={`/${catLandingSlug}`}
+                      onClick={(e) => {
+                        if (onNavigateLandingPage) {
+                          e.preventDefault();
+                          onNavigateLandingPage(catLandingSlug);
+                        }
+                      }}
+                      className="text-amber-700 hover:text-amber-800 underline underline-offset-2"
+                    >
+                      All {categoryName} in LB Nagar
+                    </a>
+                    <span className="text-slate-300">·</span>
+                    <a
+                      href="/bulk-orders-hyderabad"
+                      onClick={(e) => {
+                        if (onNavigateLandingPage) {
+                          e.preventDefault();
+                          onNavigateLandingPage('bulk-orders-hyderabad');
+                        }
+                      }}
+                      className="text-amber-700 hover:text-amber-800 underline underline-offset-2"
+                    >
+                      Bulk Orders Hyderabad
+                    </a>
+                  </div>
+                </div>
+              </div>
+
+              {/* 3-Question Product FAQ Block (mirrored verbatim in FAQPage JSON-LD) */}
+              <div className="bg-white border border-slate-200/90 rounded-2xl p-4 sm:p-6 space-y-3 shadow-2xs">
+                <h2 className="text-sm sm:text-base font-black text-slate-900">
+                  Quick Delivery &amp; Pricing FAQs
+                </h2>
+                <div className="divide-y divide-slate-100">
+                  {semantic.faqs.map((faq) => (
+                    <div key={faq.question} className="py-3 first:pt-1 last:pb-1 space-y-1">
+                      <h3 className="text-xs sm:text-sm font-bold text-slate-900">
+                        {faq.question}
+                      </h3>
+                      <p className="text-xs text-slate-600 leading-relaxed">{faq.answer}</p>
+                    </div>
+                  ))}
+                </div>
+                <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center gap-1.5 text-[11px]">
+                  <span className="font-bold text-slate-500 mr-1">15–30 min Express Areas:</span>
+                  {TIER_1_LOCATIONS.slice(0, 8).map((loc) => (
+                    <a
+                      key={loc.slug}
+                      href={`/locations/${loc.slug}`}
+                      onClick={(e) => {
+                        if (onNavigateLocation) {
+                          e.preventDefault();
+                          onNavigateLocation(loc.slug);
+                        }
+                      }}
+                      className="px-2 py-0.5 rounded bg-slate-50 hover:bg-amber-50 border border-slate-200 text-slate-700 hover:text-amber-800 font-semibold transition"
+                    >
+                      {loc.name}
+                    </a>
+                  ))}
+                </div>
+              </div>
+            </section>
+          );
+        })()}
       </div>
 
       {/* Mobile Sticky Bottom Purchase Bar */}

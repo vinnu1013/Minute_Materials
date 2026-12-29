@@ -1,7 +1,7 @@
 import React from 'react';
 import { ArrowRight, MapPin } from 'lucide-react';
 import { CompanyPageId } from './CompanyPages';
-import { DELIVERY_ZONES } from '../data/deliveryZones';
+import { TIER_1_LOCATIONS, TIER_2_LOCATIONS } from '../data/locations';
 import { CANONICAL_NAP } from '../data/seoContent';
 import { ScrollReveal } from './ScrollReveal';
 import { CountUpNumber } from './CountUpNumber';
@@ -9,12 +9,14 @@ import { CountUpNumber } from './CountUpNumber';
 interface HomeAeoGeoGuideProps {
   onNavigatePage: (page: CompanyPageId) => void;
   onNavigateZone?: (slug: string) => void;
+  onNavigateLocation?: (slug: string) => void;
   onSelectCategory?: (category: string) => void;
 }
 
 export const HomeAeoGeoGuide: React.FC<HomeAeoGeoGuideProps> = ({
   onNavigatePage,
   onNavigateZone,
+  onNavigateLocation,
 }) => {
   const handlePageLink = (e: React.MouseEvent<HTMLAnchorElement>, page: CompanyPageId) => {
     e.preventDefault();
@@ -53,27 +55,49 @@ export const HomeAeoGeoGuide: React.FC<HomeAeoGeoGuideProps> = ({
               Hastinapuram, Nagole, Kothapet, and Uppal.
             </p>
 
-            {/* Crawlable Hyperlocal Zone Links */}
-            <div className="flex flex-wrap items-center gap-2 pt-1 text-xs">
-              <span className="inline-flex items-center gap-1 font-bold text-slate-500 mr-1">
-                <MapPin className="w-3.5 h-3.5 text-amber-600" aria-hidden="true" />
-                Zones:
-              </span>
-              {DELIVERY_ZONES.map((zone) => (
-                <a
-                  key={zone.slug}
-                  href={`/delivery/${zone.slug}`}
-                  onClick={(e) => {
-                    if (onNavigateZone) {
-                      e.preventDefault();
-                      onNavigateZone(zone.slug);
-                    }
-                  }}
-                  className="px-2.5 py-1 rounded-md bg-slate-50 hover:bg-amber-50 border border-slate-200 hover:border-amber-300 text-slate-700 hover:text-amber-800 font-semibold transition-colors"
-                >
-                  {zone.name}
-                </a>
-              ))}
+            {/* Crawlable Hyperlocal Location Links — Tier 1 Express & Tier 2 Bulk */}
+            <div className="space-y-2 pt-1 text-xs">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="inline-flex items-center gap-1 font-bold text-emerald-700 mr-1">
+                  <MapPin className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  15–30 Min Express:
+                </span>
+                {TIER_1_LOCATIONS.map((loc) => (
+                  <a
+                    key={loc.slug}
+                    href={`/locations/${loc.slug}`}
+                    onClick={(e) => {
+                      if (onNavigateLocation) {
+                        e.preventDefault();
+                        onNavigateLocation(loc.slug);
+                      }
+                    }}
+                    className="px-2 py-0.5 rounded-md bg-[#F2F9F5] hover:bg-amber-50 border border-[#CFE4D7] hover:border-amber-300 text-slate-800 hover:text-amber-800 font-semibold transition-colors"
+                  >
+                    {loc.name}
+                  </a>
+                ))}
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="inline-flex items-center gap-1 font-bold text-amber-800 mr-1">
+                  Same-Day Bulk (All Hyd):
+                </span>
+                {TIER_2_LOCATIONS.map((loc) => (
+                  <a
+                    key={loc.slug}
+                    href={`/locations/${loc.slug}`}
+                    onClick={(e) => {
+                      if (onNavigateLocation) {
+                        e.preventDefault();
+                        onNavigateLocation(loc.slug);
+                      }
+                    }}
+                    className="px-2 py-0.5 rounded-md bg-slate-50 hover:bg-amber-50 border border-slate-200 hover:border-amber-300 text-slate-700 hover:text-amber-800 font-medium transition-colors"
+                  >
+                    {loc.name}
+                  </a>
+                ))}
+              </div>
             </div>
 
             <div className="flex flex-wrap items-center gap-x-6 gap-y-2 pt-2 border-t border-slate-100 text-xs font-semibold text-slate-600">
