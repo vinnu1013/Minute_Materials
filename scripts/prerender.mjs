@@ -9,6 +9,11 @@ const ssrOutDir = path.join(rootDir, 'dist-ssr');
 
 const ROUTES_TO_PRERENDER = [
   '/',
+  '/plumbing-materials-lb-nagar',
+  '/electrical-materials-lb-nagar',
+  '/hardware-supplies-lb-nagar',
+  '/plumbers-electricians-lb-nagar',
+  '/bulk-orders-hyderabad',
   '/about',
   '/categories',
   '/blog',

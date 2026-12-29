@@ -2,6 +2,7 @@ import type { CompanyPageId } from '../components/CompanyPages';
 import { CANONICAL_NAP } from '../data/seoContent';
 import { DELIVERY_ZONES, getDeliveryZoneBySlug } from '../data/deliveryZones';
 import { DEFAULT_CATEGORIES, getCategoryDisplayName } from '../data/categories';
+import { SEO_LANDING_PAGES, getSeoLandingBySlug, resolveSeoLandingFromPath } from '../data/seoLandingPages';
 import type { CategoryConfig, Product } from '../types';
 
 export const SITE_URL = CANONICAL_NAP.siteUrl;
@@ -18,15 +19,15 @@ export interface RouteMeta {
 
 export const ROUTE_META: Record<CompanyPageId, RouteMeta> = {
   home: {
-    title: 'Plumbing, Electrical & Hardware | Minute Materials',
+    title: 'Plumbing, Electrical & Hardware LB Nagar | Minute Materials',
     description:
-      'Shop Ashirvad pipes, Polycab wires, Anchor switches & hardware tools in LB Nagar & Vanasthalipuram. 15–30 min delivery. Call +91 83328 69926.',
+      '15–30 min delivery of Ashirvad pipes, Polycab wires, Anchor switches & hardware in LB Nagar 5 km radius, plus bulk supply across Hyderabad. Call +91 83328 69926.',
     canonicalPath: '/',
   },
   about: {
-    title: 'About Minute Materials | LB Nagar Hardware Hub',
+    title: 'About Us | Minute Materials',
     description:
-      'Minute Materials delivers ISI-certified plumbing pipes, electrical wires & hardware tools from Chinthalkunta / LB Nagar Ring Road in 15–30 minutes daily.',
+      'Meet Minute Materials—our story, Chinthalkunta Check Post dispatch hub in Hyderabad, 6 AM–11 PM operating promise, and zero-advance ordering standards.',
     canonicalPath: '/about',
   },
   categories: {
@@ -159,4 +160,15 @@ export const PAGE_PATHS: Record<CompanyPageId, string> = {
   terms: '/terms',
 };
 
-export { DELIVERY_ZONES };
+export function getSeoLandingMeta(slug: string): RouteMeta | null {
+  const page = getSeoLandingBySlug(slug);
+  if (!page) return null;
+  return {
+    title: page.metaTitle,
+    description: page.metaDescription,
+    canonicalPath: page.path,
+    robots: DEFAULT_ROBOTS,
+  };
+}
+
+export { DELIVERY_ZONES, SEO_LANDING_PAGES, resolveSeoLandingFromPath };

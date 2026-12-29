@@ -15,6 +15,7 @@ import { CompanyPageId } from './CompanyPages';
 import { Logo } from './Logo';
 import { DELIVERY_ZONES } from '../data/deliveryZones';
 import { CANONICAL_NAP } from '../data/seoContent';
+import { SEO_LANDING_PAGES, type SeoLandingSlug } from '../data/seoLandingPages';
 import {
   WhatsAppGlyph,
   WhatsAppBadgeIcon,
@@ -27,6 +28,7 @@ interface FooterProps {
   onSelectCategory: (category: string) => void;
   onNavigatePage: (page: CompanyPageId) => void;
   onNavigateZone?: (slug: string) => void;
+  onNavigateLandingPage?: (slug: SeoLandingSlug) => void;
   activePage?: CompanyPageId;
   onOpenUploadModal: () => void;
   onOpenCallModal: () => void;
@@ -41,6 +43,7 @@ export const Footer: React.FC<FooterProps> = ({
   onSelectCategory,
   onNavigatePage,
   onNavigateZone,
+  onNavigateLandingPage,
   activePage = 'home',
   onOpenUploadModal,
   onOpenCallModal,
@@ -183,6 +186,27 @@ export const Footer: React.FC<FooterProps> = ({
                   <span className="text-orange-500 font-bold">›</span> Pipe &amp; Wire Buying Guide
                 </a>
               </li>
+              <li className="pt-2 border-t border-navy-800/80">
+                <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">
+                  Dedicated Supply Pages
+                </span>
+              </li>
+              {SEO_LANDING_PAGES.map((lp) => (
+                <li key={lp.slug}>
+                  <a
+                    href={lp.path}
+                    onClick={(e) => {
+                      if (onNavigateLandingPage) {
+                        e.preventDefault();
+                        onNavigateLandingPage(lp.slug);
+                      }
+                    }}
+                    className="hover:text-orange-400 transition flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <span className="text-orange-500 font-bold">›</span> {lp.navLabel}
+                  </a>
+                </li>
+              ))}
             </ul>
           </div>
 

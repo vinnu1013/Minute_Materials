@@ -25,6 +25,7 @@ import {
 } from 'lucide-react';
 import { CategoryConfig, Product, StoreSettings } from '../types';
 import { DEFAULT_CATEGORIES } from '../data/categories';
+import { SEO_LANDING_PAGES, type SeoLandingSlug } from '../data/seoLandingPages';
 import { useVoiceSearch } from '../hooks/useVoiceSearch';
 import {
   buildSearchIndex,
@@ -51,6 +52,7 @@ interface HeaderProps {
   categories?: CategoryConfig[];
   onSelectProduct?: (product: Product) => void;
   onSelectCategory?: (categoryId: string, subcategory?: string) => void;
+  onNavigateLandingPage?: (slug: SeoLandingSlug) => void;
 }
 
 const HighlightedText: React.FC<{ text: string; query: string }> = ({ text, query }) => {
@@ -101,6 +103,7 @@ export const Header: React.FC<HeaderProps> = ({
   categories = [],
   onSelectProduct,
   onSelectCategory,
+  onNavigateLandingPage,
 }) => {
   const [internalShowPinModal, setInternalShowPinModal] = useState(false);
   const showPinModal = externalShowPinModal !== undefined ? externalShowPinModal : internalShowPinModal;
@@ -1096,6 +1099,25 @@ export const Header: React.FC<HeaderProps> = ({
                     </a>
                   );
                 })}
+                <div className="my-1 border-t border-slate-100" />
+                <div className="px-3.5 pt-1.5 pb-1 text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
+                  Supply &amp; Service Pages
+                </div>
+                {SEO_LANDING_PAGES.map((lp) => (
+                  <a
+                    key={lp.slug}
+                    href={lp.path}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      setIsAllCategoriesOpen(false);
+                      if (onNavigateLandingPage) onNavigateLandingPage(lp.slug);
+                    }}
+                    className="flex items-center justify-between gap-2 px-3.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-amber-50/80 hover:text-amber-800 transition-colors"
+                  >
+                    <span className="truncate">{lp.navLabel}</span>
+                    <ArrowRight className="w-3 h-3 text-slate-400 shrink-0" aria-hidden="true" />
+                  </a>
+                ))}
               </div>
             )}
           </div>
@@ -1144,6 +1166,18 @@ export const Header: React.FC<HeaderProps> = ({
                 </a>
               );
             })}
+            <a
+              href="/bulk-orders-hyderabad"
+              onClick={(e) => {
+                if (onNavigateLandingPage) {
+                  e.preventDefault();
+                  onNavigateLandingPage('bulk-orders-hyderabad');
+                }
+              }}
+              className="relative text-xs sm:text-[13px] font-bold whitespace-nowrap py-2 border-b-2 border-transparent text-[#9A4315] hover:text-[#6E2D0B] transition-colors shrink-0 focus-visible:outline-none focus-visible:text-amber-700"
+            >
+              Bulk Orders
+            </a>
           </nav>
         </div>
         {isCatBarFixed && catBarHeight > 0 && (

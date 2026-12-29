@@ -12,10 +12,16 @@ import {
   SITE_URL,
   getCategorySeoInfo,
   getDeliveryZoneMeta,
+  getSeoLandingMeta,
   resolvePageFromPath,
 } from './utils/seoMeta';
 import { CANONICAL_NAP, FAQ_ITEMS } from './data/seoContent';
 import { getDeliveryZoneBySlug, resolveDeliveryZoneFromPath } from './data/deliveryZones';
+import {
+  EXPRESS_FIVE_KM_AREAS,
+  getSeoLandingBySlug,
+  resolveSeoLandingFromPath,
+} from './data/seoLandingPages';
 import { getCategoryDisplayName } from './data/categories';
 
 export interface SsrRenderResult {
@@ -242,6 +248,152 @@ function buildFaqJsonLd(): string {
   return JSON.stringify(schema).replace(/</g, '\\u003c');
 }
 
+function buildSeoLandingJsonLd(slug: string, allProducts: Product[]): string {
+  const page = getSeoLandingBySlug(slug);
+  if (!page) return '{}';
+  const pageUrl = `${SITE_URL}${page.path}`;
+
+  const areaServedNodes = [
+    ...EXPRESS_FIVE_KM_AREAS.map((area) => ({
+      '@type': 'Place',
+      name: `${area}, Hyderabad`,
+    })),
+    { '@type': 'City', name: 'Hyderabad' },
+  ];
+
+  const mainEntity =
+    page.schemaKind === 'CollectionPage'
+      ? {
+          '@type': 'CollectionPage',
+          name: page.h1,
+          description: page.metaDescription,
+          url: pageUrl,
+          about: {
+            '@type': 'Service',
+            serviceType: page.schemaServiceType,
+            provider: {
+              '@type': 'HardwareStore',
+              '@id': `${SITE_URL}/#organization`,
+              name: CANONICAL_NAP.brandName,
+              telephone: CANONICAL_NAP.phoneE164,
+              email: CANONICAL_NAP.email,
+            },
+            areaServed: areaServedNodes,
+          },
+          hasPart: page.highlights.map((h) => ({
+            '@type': 'OfferCatalog',
+            name: h.title,
+            description: `${h.details} (${h.brands} · ${h.specs})`,
+          })),
+        }
+      : {
+          '@type': 'Service',
+          name: page.h1,
+          serviceType: page.schemaServiceType,
+          description: page.metaDescription,
+          url: pageUrl,
+          provider: {
+            '@type': 'HardwareStore',
+            '@id': `${SITE_URL}/#organization`,
+            name: CANONICAL_NAP.brandName,
+            telephone: CANONICAL_NAP.phoneE164,
+            email: CANONICAL_NAP.email,
+            address: {
+              '@type': 'PostalAddress',
+              streetAddress: CANONICAL_NAP.streetAddress,
+              addressLocality: CANONICAL_NAP.city,
+              addressRegion: CANONICAL_NAP.region,
+              postalCode: CANONICAL_NAP.postalCode,
+              addressCountry: CANONICAL_NAP.country,
+            },
+          },
+          areaServed: areaServedNodes,
+          hasOfferCatalog: {
+            '@type': 'OfferCatalog',
+            name: page.sectionsHeading,
+            itemListElement: page.highlights.map((h) => ({
+              '@type': 'Offer',
+              itemOffered: {
+                '@type': 'Service',
+                name: h.title,
+                description: h.details,
+              },
+            })),
+          },
+        };
+
+  const graph: Array<Record<string, unknown>> = [
+    {
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE_URL}/` },
+        { '@type': 'ListItem', position: 2, name: page.navLabel, item: pageUrl },
+      ],
+    },
+    mainEntity,
+    {
+      '@type': 'FAQPage',
+      url: pageUrl,
+      mainEntity: page.faqs.map((f) => ({
+        '@type': 'Question',
+        name: f.question,
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: f.answer,
+        },
+      })),
+    },
+  ];
+
+  // For category landing pages, also attach up to 12 in-stock matching catalog items
+  if (page.schemaKind === 'CollectionPage' && page.catalogCategory !== 'all') {
+    const matched = allProducts.filter(
+      (p) => (p.category || '').toLowerCase() === page.catalogCategory
+    );
+    const groups = groupProductsByBaseName(matched);
+    const picked: Product[] = [];
+    for (const grp of groups) {
+      const priced = grp.variants.find(
+        (v) => Number(v.price) > 0 && v.stockStatus !== 'out_of_stock'
+      );
+      if (priced) picked.push(priced);
+      if (picked.length >= 12) break;
+    }
+    if (picked.length > 0) {
+      graph.push({
+        '@type': 'ItemList',
+        name: `${page.navLabel} — Ready Stock`,
+        url: pageUrl,
+        numberOfItems: picked.length,
+        itemListElement: picked.map((prod, idx) => ({
+          '@type': 'ListItem',
+          position: idx + 1,
+          item: {
+            '@type': 'Product',
+            name: prod.name,
+            url: `${SITE_URL}/product/${encodeURIComponent(prod.id)}`,
+            image: resolveAbsoluteImg(prod.image || prod.images?.[0]),
+            sku: prod.sku || prod.id,
+            ...(prod.brand ? { brand: { '@type': 'Brand', name: prod.brand } } : {}),
+            offers: {
+              '@type': 'Offer',
+              priceCurrency: 'INR',
+              price: Number(prod.price).toFixed(2),
+              availability: 'https://schema.org/InStock',
+              itemCondition: 'https://schema.org/NewCondition',
+            },
+          },
+        })),
+      });
+    }
+  }
+
+  return JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replace(
+    /</g,
+    '\\u003c'
+  );
+}
+
 function resolveCanonicalProduct(product: Product, allProducts: Product[]): Product {
   const targetKey = getProductGroupKey(product);
   const siblings = allProducts.filter((p) => getProductGroupKey(p) === targetKey);
@@ -269,6 +421,7 @@ export function renderRoute(url: string): SsrRenderResult {
   let productJsonLd = '';
 
   const isScannerRoute = /^\/scanner\/?$/i.test(pathname);
+  const landingSlug = resolveSeoLandingFromPath(pathname);
   const zoneSlug = resolveDeliveryZoneFromPath(pathname);
   const prodMatch = pathname.match(/^\/product\/([^/?#]+)/i);
 
@@ -278,6 +431,15 @@ export function renderRoute(url: string): SsrRenderResult {
     canonicalUrl = `${SITE_URL}/scanner`;
     robots = 'noindex, nofollow';
     productJsonLd = '{}';
+  } else if (landingSlug) {
+    const landingMeta = getSeoLandingMeta(landingSlug);
+    if (landingMeta) {
+      title = landingMeta.title;
+      description = landingMeta.description;
+      canonicalUrl = `${SITE_URL}${landingMeta.canonicalPath}`;
+      robots = landingMeta.robots || DEFAULT_ROBOTS;
+    }
+    productJsonLd = buildSeoLandingJsonLd(landingSlug, allProducts);
   } else if (zoneSlug) {
     const zoneMeta = getDeliveryZoneMeta(zoneSlug);
     if (zoneMeta) {

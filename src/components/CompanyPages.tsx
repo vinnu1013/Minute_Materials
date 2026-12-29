@@ -27,6 +27,7 @@ import {
 import { Product, StoreSettings, CategoryConfig } from '../types';
 import { DEFAULT_CATEGORIES } from '../data/categories';
 import { CANONICAL_NAP, FAQ_ITEMS, type FaqItem } from '../data/seoContent';
+import { SEO_LANDING_PAGES, type SeoLandingSlug } from '../data/seoLandingPages';
 import {
   WhatsAppBadgeIcon,
   InstagramBadgeIcon,
@@ -52,6 +53,7 @@ export type CompanyPageId =
 interface CompanyPagesProps {
   activePage: Exclude<CompanyPageId, 'home'>;
   onNavigatePage: (page: CompanyPageId) => void;
+  onNavigateLandingPage?: (slug: SeoLandingSlug) => void;
   onSelectCatalogCategory: (category: string, searchQuery?: string, subcategory?: string) => void;
   onOpenBookingMode: (mode: 'cart_delivery' | 'phone_callback' | 'image_upload' | 'whatsapp_order' | 'technician_booking') => void;
   onOpenLocationModal: () => void;
@@ -266,6 +268,7 @@ const COMPARISON_ROWS = [
 export const CompanyPages: React.FC<CompanyPagesProps> = ({
   activePage,
   onNavigatePage,
+  onNavigateLandingPage,
   onSelectCatalogCategory,
   onOpenBookingMode,
   onOpenLocationModal,
@@ -450,17 +453,36 @@ export const CompanyPages: React.FC<CompanyPagesProps> = ({
       {/* ========================================================= */}
       {activePage === 'about' && (
         <article className="max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-12">
-          {/* Hero Intro */}
+          {/* Brand-Focused Hero Intro (keeps product keywords on dedicated landing pages) */}
           <section className="bg-gradient-to-br from-amber-50 via-white to-orange-50/60 border border-amber-200/80 text-slate-900 rounded-2xl p-6 sm:p-10 lg:p-12 shadow-xs">
             <p className="text-xs font-bold uppercase tracking-widest text-amber-700">
-              About Minute Materials · Hyderabad
+              Our Story · Minute Materials
             </p>
             <h1 className="text-2xl sm:text-4xl font-black tracking-tight mt-2 max-w-3xl leading-tight text-slate-900">
-              Built to Keep Active Construction &amp; Repair Sites Moving Without Material Delays.
+              About Minute Materials — Our Promise of Speed, Honesty &amp; Site-First Service.
             </h1>
             <p className="text-slate-600 text-sm sm:text-base mt-4 max-w-2xl leading-relaxed">
-              Minute Materials is Hyderabad’s rapid jobsite supply network for plumbers, electricians, civil contractors, and homeowners. Operating out of our central dispatch hub at {CANONICAL_NAP.fullAddress}, we deliver genuine ISI-certified plumbing, electrical, and hardware supplies straight to your site gate in 15 to 30 minutes daily ({CANONICAL_NAP.hoursDisplay}).
+              Founded at {CANONICAL_NAP.fullAddress}, Minute Materials exists to save builders,
+              technicians, and families wasted trips and unreliable phone quotes. Our team operates
+              daily from {CANONICAL_NAP.hoursDisplay} IST with direct counter accountability,
+              frictionless WhatsApp ordering, and zero-advance gate inspection.
             </p>
+            <div className="flex flex-wrap gap-2 mt-5">
+              {SEO_LANDING_PAGES.map((lp) => (
+                <a
+                  key={lp.slug}
+                  href={lp.path}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    if (onNavigateLandingPage) onNavigateLandingPage(lp.slug);
+                    else onNavigatePage('categories');
+                  }}
+                  className="text-xs font-bold px-3 py-1.5 rounded-lg bg-white hover:bg-amber-50 border border-amber-200 text-slate-800 hover:text-amber-800 transition"
+                >
+                  {lp.navLabel}
+                </a>
+              ))}
+            </div>
 
             {/* Key Operational Metrics Strip */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-6 pt-8 mt-8 border-t border-amber-200/70 tabular-nums">
