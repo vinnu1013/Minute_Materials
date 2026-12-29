@@ -1,52 +1,13 @@
 import React from 'react';
-import {
-  ArrowRight,
-  Building2,
-  Droplets,
-  Hammer,
-  Sparkles,
-  Wrench,
-  Zap,
-} from 'lucide-react';
+import { Sparkles } from 'lucide-react';
 import heroBgImage from '../assets/images/plumbing_electrical_hero_bg_1785771623957.webp';
-import { SEO_LANDING_PAGES, type SeoLandingSlug } from '../data/seoLandingPages';
+import type { SeoLandingSlug } from '../data/seoLandingPages';
 
 interface HeroBannerProps {
   onNavigateLandingPage?: (slug: SeoLandingSlug) => void;
 }
 
-function getCardIcon(slug: SeoLandingSlug) {
-  switch (slug) {
-    case 'plumbing-materials-lb-nagar':
-      return <Droplets className="w-4 h-4 text-[#284B82]" aria-hidden="true" />;
-    case 'electrical-materials-lb-nagar':
-      return <Zap className="w-4 h-4 text-[#1F6340]" aria-hidden="true" />;
-    case 'hardware-supplies-lb-nagar':
-      return <Hammer className="w-4 h-4 text-slate-700" aria-hidden="true" />;
-    case 'plumbers-electricians-lb-nagar':
-      return <Wrench className="w-4 h-4 text-[#9A5B13]" aria-hidden="true" />;
-    case 'bulk-orders-hyderabad':
-      return <Building2 className="w-4 h-4 text-[#B44E18]" aria-hidden="true" />;
-  }
-}
-
-const CARD_TONE_CLASSES: Record<(typeof SEO_LANDING_PAGES)[number]['cardAccent'], string> = {
-  blue: 'bg-[#F3F7FC] hover:bg-[#EBF2FA] border-[#D1DEEF] hover:border-[#94A9C9]',
-  emerald: 'bg-[#F2F9F5] hover:bg-[#E7F4EC] border-[#CDE3D6] hover:border-[#86BA9E]',
-  slate: 'bg-slate-50/90 hover:bg-slate-100 border-slate-200/90 hover:border-slate-400',
-  amber: 'bg-[#FDF8EE] hover:bg-[#F9F0DC] border-[#EBDCBE] hover:border-[#D4B072]',
-  orange: 'bg-[#FEF6EE] hover:bg-[#FCECE0] border-[#F0D5BA] hover:border-[#DFA874]',
-};
-
-const ICON_BG_CLASSES: Record<(typeof SEO_LANDING_PAGES)[number]['cardAccent'], string> = {
-  blue: 'bg-[#DCE7F7]',
-  emerald: 'bg-[#D7EEE1]',
-  slate: 'bg-slate-200/80',
-  amber: 'bg-[#F4E3C1]',
-  orange: 'bg-[#FCE7D2]',
-};
-
-export const HeroBanner: React.FC<HeroBannerProps> = ({ onNavigateLandingPage }) => {
+export const HeroBanner: React.FC<HeroBannerProps> = () => {
   return (
     <section
       aria-labelledby="hero-heading"
@@ -114,48 +75,6 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({ onNavigateLandingPage })
             </p>
           </div>
         </div>
-
-        {/* 2. Five Dedicated Category & Service Landing Page Cards */}
-        <nav
-          aria-label="Dedicated supply and service pages"
-          className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 sm:gap-2.5"
-        >
-          {SEO_LANDING_PAGES.map((item, idx) => (
-            <a
-              key={item.slug}
-              href={item.path}
-              onClick={(e) => {
-                if (onNavigateLandingPage) {
-                  e.preventDefault();
-                  onNavigateLandingPage(item.slug);
-                }
-              }}
-              className={`group p-2.5 sm:p-3 rounded-xl border transition-all duration-150 flex flex-col justify-between gap-1.5 shadow-2xs ${
-                CARD_TONE_CLASSES[item.cardAccent]
-              } ${idx === SEO_LANDING_PAGES.length - 1 ? 'col-span-2 sm:col-span-1' : ''}`}
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span
-                  className={`w-7 h-7 sm:w-8 sm:h-8 rounded-lg ${ICON_BG_CLASSES[item.cardAccent]} flex items-center justify-center shrink-0`}
-                >
-                  {getCardIcon(item.slug)}
-                </span>
-                <ArrowRight
-                  className="w-3.5 h-3.5 text-slate-500 group-hover:text-slate-900 group-hover:translate-x-0.5 transition-transform shrink-0"
-                  aria-hidden="true"
-                />
-              </div>
-              <div className="min-w-0">
-                <span className="text-xs font-extrabold text-slate-900 block leading-snug truncate">
-                  {item.cardTitle}
-                </span>
-                <span className="text-[10.5px] sm:text-[11px] text-slate-600 block leading-tight mt-0.5 truncate">
-                  {item.cardSubtitle}
-                </span>
-              </div>
-            </a>
-          ))}
-        </nav>
       </div>
     </section>
   );

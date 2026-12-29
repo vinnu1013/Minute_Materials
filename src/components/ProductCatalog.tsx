@@ -77,13 +77,15 @@ function getCategoryIcon(categoryId: string, className = 'w-3.5 h-3.5') {
 const CatalogCardAutoImage: React.FC<{
   images: string[];
   alt: string;
+  priority?: boolean;
   onUserSwipe?: () => void;
-}> = ({ images, alt, onUserSwipe }) => {
+}> = ({ images, alt, priority = false, onUserSwipe }) => {
   const [idx, setIdx] = useState(0);
   const [failedUrls, setFailedUrls] = useState<Record<string, boolean>>({});
   const [dragOffsetX, setDragOffsetX] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
   const [pausedUntil, setPausedUntil] = useState(0);
+  const singleImgRef = useRef<HTMLImageElement | null>(null);
   const visibleImages = useMemo(
     () => images.filter((u) => u && !failedUrls[u]),
     [images, failedUrls]
@@ -216,6 +218,26 @@ const CatalogCardAutoImage: React.FC<{
   const [isGalleryExpanded, setIsGalleryExpanded] = useState(false);
   const [loadedSrcs, setLoadedSrcs] = useState<Record<string, boolean>>({});
 
+  const activeSingleSrc =
+    visibleImages.length > 0 ? visibleImages[idx % visibleImages.length] : '';
+
+  // Catch images that already finished loading (or failed) during SSR before React attached onLoad/onError
+  useEffect(() => {
+    const el = singleImgRef.current;
+    if (!el || !activeSingleSrc) return;
+    if (el.complete) {
+      if (el.naturalWidth > 0) {
+        setLoadedSrcs((prev) =>
+          prev[activeSingleSrc] ? prev : { ...prev, [activeSingleSrc]: true }
+        );
+      } else {
+        setFailedUrls((prev) =>
+          prev[activeSingleSrc] ? prev : { ...prev, [activeSingleSrc]: true }
+        );
+      }
+    }
+  }, [activeSingleSrc, isGalleryExpanded]);
+
   if (visibleImages.length === 0) {
     return (
       <img
@@ -239,11 +261,12 @@ const CatalogCardAutoImage: React.FC<{
       return (
         <div className={`relative w-full h-full ${isSingleLoaded ? '' : 'mm-shimmer'}`}>
           <img
+            ref={singleImgRef}
             src={singleSrc}
             alt={alt}
             width={300}
             height={300}
-            loading="lazy"
+            loading={priority ? 'eager' : 'lazy'}
             decoding="async"
             draggable={false}
             onLoad={() => setLoadedSrcs((prev) => (prev[singleSrc] ? prev : { ...prev, [singleSrc]: true }))}
@@ -270,11 +293,12 @@ const CatalogCardAutoImage: React.FC<{
         onTouchCancel={handleTouchEnd}
       >
         <img
+          ref={singleImgRef}
           src={singleSrc}
           alt={alt}
           width={300}
           height={300}
-          loading="lazy"
+          loading={priority ? 'eager' : 'lazy'}
           decoding="async"
           draggable={false}
           onLoad={() => setLoadedSrcs((prev) => (prev[singleSrc] ? prev : { ...prev, [singleSrc]: true }))}
@@ -1351,7 +1375,7 @@ export const ProductCatalog: React.FC<ProductCatalogProps> = ({
             key={`${activeCategory}-${selectedSubcategory}`}
             className="grid grid-cols-3 lg:grid-cols-5 gap-1.5 sm:gap-3.5 lg:gap-4 animate-view-enter"
           >
-          {displayedGroups.map(({ group, matchingVariants }) => {
+          {displayedGroups.map(({ group, matchingVariants }, cardIndex) => {
             const hasMultipleSizes = group.variants.length > 1;
             const variantSummary = hasMultipleSizes
               ? getGroupVariantSummary(group.variants)
@@ -1427,6 +1451,7 @@ export const ProductCatalog: React.FC<ProductCatalogProps> = ({
                       <CatalogCardAutoImage
                         images={cardGalleryImages}
                         alt={hasMultipleSizes ? group.baseName : product.name}
+                        priority={cardIndex < 10}
                         onUserSwipe={() => {
                           lastCardSwipeAtRef.current = Date.now();
                         }}
