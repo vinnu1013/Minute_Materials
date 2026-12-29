@@ -968,7 +968,7 @@ export default function App({ initialPath }: AppProps = {}) {
   }
 
   return (
-    <div className="min-h-screen bg-white font-sans text-slate-900 flex flex-col justify-between selection:bg-amber-500 selection:text-slate-950 pb-20 sm:pb-0 overflow-x-clip">
+    <div className="min-h-screen bg-gradient-to-b from-[#F5F8FC] via-[#F6F9F7] to-[#FAF5EC] font-sans text-slate-900 flex flex-col justify-between selection:bg-amber-500 selection:text-slate-950 pb-20 sm:pb-0 overflow-x-clip">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[60] bg-amber-500 text-slate-950 font-black text-xs px-4 py-2 rounded-lg shadow-lg"

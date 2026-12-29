@@ -925,49 +925,100 @@ export const Header: React.FC<HeaderProps> = ({
           <span aria-hidden="true" className="block" style={{ height: `${topBarHeight}px` }} />
         )}
 
-        {/* Booking Modes Shortcuts Bar (scrolls away naturally) */}
-        <div className="px-2 sm:px-4 lg:px-6 pt-2.5 pb-2.5 sm:pt-3 sm:pb-3 border-t border-slate-100 grid grid-cols-2 sm:grid-cols-3 gap-1.5 sm:gap-2.5 text-xs bg-white">
-          <button
-            type="button"
-            onClick={() => onOpenBookingMode('phone_callback')}
-            className="flex items-center justify-center sm:justify-start gap-2 bg-slate-50 hover:bg-slate-100 border border-slate-200/70 hover:border-amber-400 p-2 sm:p-2.5 rounded-xl text-slate-800 transition font-medium text-left cursor-pointer"
-          >
-            <Phone className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-600 shrink-0" />
-            <div className="truncate min-w-0">
-              <span className="font-bold text-slate-900 text-[11px] sm:text-xs block truncate">1. Phone Order</span>
-              <span className="text-[10px] text-slate-500 block truncate">Call / Callback</span>
-            </div>
-          </button>
+        {/* 3 Ways of Ordering — Soft Color-Graded Retro Utility (scrolls away naturally) */}
+        <div
+          role="region"
+          aria-label="3 Ways of Ordering"
+          className="px-2.5 sm:px-4 lg:px-6 pt-3.5 pb-2.5 border-t border-slate-200/70 bg-gradient-to-r from-[#F4F7FC] via-[#F3F9F5] to-[#FBF6EC]"
+        >
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-2 gap-y-3.5 sm:gap-2.5 lg:gap-3 text-xs">
+            {/* Card 1: Phone Order — Muted Steel Slate-Blue */}
+            <a
+              href="tel:+918332869926"
+              aria-label="1. Phone Order — Call or Callback at +91 83328 69926"
+              className="group relative flex items-center justify-between gap-1.5 sm:gap-2 bg-gradient-to-br from-[#F1F5FB] to-[#E4ECF7] hover:from-[#E8EFFA] hover:to-[#DAE5F4] border-[1.5px] border-[#94A9C9] hover:border-[#6B86B0] shadow-[2px_2px_0px_#C5D3E6] hover:-translate-x-[1px] hover:-translate-y-[1px] hover:shadow-[3px_3px_0px_#B0C4DE] active:scale-100 active:translate-x-[1px] active:translate-y-[1px] active:shadow-[1px_1px_0px_#C5D3E6] px-2 sm:px-3 pt-2 pb-1.5 rounded-xl transition-all duration-150 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#6B86B0]"
+            >
+              <span className="absolute -top-[9px] left-2.5 px-2 py-[2px] rounded-full bg-[#DCE7F7] text-[#28426B] border border-[#9EB3D1] text-[8.5px] sm:text-[9px] font-extrabold uppercase tracking-wider leading-none shadow-[1px_1px_0px_#C5D3E6] whitespace-nowrap">
+                DIRECT LINE
+              </span>
+              <span className="flex items-center gap-1.5 sm:gap-2.5 min-w-0">
+                <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-[#D4E2F6] text-[#284B82] border border-[#ADC2DF] flex items-center justify-center shrink-0">
+                  <Phone className="w-3.5 h-3.5 sm:w-4 sm:h-4 stroke-[2.2]" aria-hidden="true" />
+                </span>
+                <span className="min-w-0">
+                  <span className="font-bold text-[#1E293B] text-[11.5px] sm:text-xs tracking-tight block truncate leading-tight">
+                    1. Phone Order
+                  </span>
+                  <span className="text-[10px] sm:text-[11px] text-[#3B5E94] font-medium block truncate leading-tight mt-0.5">
+                    Call / Callback
+                  </span>
+                </span>
+              </span>
+              <ArrowRight
+                className="hidden sm:block w-3.5 h-3.5 text-[#5B7CAE] shrink-0 transition-transform duration-150 group-hover:translate-x-0.5"
+                aria-hidden="true"
+              />
+            </a>
 
-          <button
-            type="button"
-            onClick={() => onOpenBookingMode('image_upload')}
-            className="flex items-center justify-center sm:justify-start gap-2 bg-emerald-50/70 hover:bg-emerald-100/70 border border-emerald-200/80 hover:border-emerald-400 p-2 sm:p-2.5 rounded-xl text-slate-800 transition font-medium text-left relative cursor-pointer"
-          >
-            <MessageSquare className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-600 shrink-0" />
-            <div className="truncate min-w-0">
-              <span className="font-bold text-slate-900 text-[11px] sm:text-xs block truncate">
-                2. WhatsApp &amp; Material List
+            {/* Card 2: WhatsApp & Material List — Muted Sage-Mint Green */}
+            <a
+              href="https://wa.me/918332869926?text=Hi%20Minute%20Materials%2C%20I%20want%20to%20send%20my%20material%20list%20for%20express%20delivery%20in%20LB%20Nagar."
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="2. WhatsApp & Material List — Text Material List to Cart for LB Nagar delivery"
+              className="group relative flex items-center justify-between gap-1.5 sm:gap-2 bg-gradient-to-br from-[#F0F9F4] to-[#E1F2E8] hover:from-[#E7F5ED] hover:to-[#D5ECE0] border-[1.5px] border-[#86BA9E] hover:border-[#5D9B7A] shadow-[2px_2px_0px_#BBDAC9] hover:-translate-x-[1px] hover:-translate-y-[1px] hover:shadow-[3px_3px_0px_#A3CEB7] active:scale-100 active:translate-x-[1px] active:translate-y-[1px] active:shadow-[1px_1px_0px_#BBDAC9] px-2 sm:px-3 pt-2 pb-1.5 rounded-xl transition-all duration-150 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#5D9B7A]"
+            >
+              <span className="absolute -top-[9px] left-2.5 px-2 py-[2px] rounded-full bg-[#D7EEE1] text-[#1D5337] border border-[#90C2A6] text-[8.5px] sm:text-[9px] font-extrabold uppercase tracking-wider leading-none shadow-[1px_1px_0px_#BBDAC9] whitespace-nowrap">
+                FASTEST
               </span>
-              <span className="text-[10px] text-emerald-700 font-semibold block truncate">
-                Text Material List to Cart
+              <span className="flex items-center gap-1.5 sm:gap-2.5 min-w-0">
+                <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-[#CDE8D8] text-[#1F6340] border border-[#9ACBAE] flex items-center justify-center shrink-0">
+                  <MessageSquare className="w-3.5 h-3.5 sm:w-4 sm:h-4 stroke-[2.2]" aria-hidden="true" />
+                </span>
+                <span className="min-w-0">
+                  <span className="font-bold text-[#1E293B] text-[11.5px] sm:text-xs tracking-tight block truncate leading-tight">
+                    2. WhatsApp &amp; Material List
+                  </span>
+                  <span className="text-[10px] sm:text-[11px] text-[#286C49] font-medium block truncate leading-tight mt-0.5">
+                    Text Material List to Cart
+                  </span>
+                </span>
               </span>
-            </div>
-          </button>
+              <ArrowRight
+                className="hidden sm:block w-3.5 h-3.5 text-[#4B8E6A] shrink-0 transition-transform duration-150 group-hover:translate-x-0.5"
+                aria-hidden="true"
+              />
+            </a>
 
-          <button
-            type="button"
-            onClick={() => onOpenBookingMode('technician_booking')}
-            className="col-span-2 sm:col-span-1 flex items-center justify-center sm:justify-start gap-2 bg-amber-50/70 hover:bg-amber-100/80 border border-amber-200/80 hover:border-amber-400 p-2 sm:p-2.5 rounded-xl text-slate-800 transition font-medium text-left cursor-pointer"
-          >
-            <Wrench className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-600 shrink-0" />
-            <div className="truncate min-w-0">
-              <span className="font-bold text-slate-900 text-[11px] sm:text-xs block truncate">
-                3. Book Electrician / Plumber
+            {/* Card 3: Book Electrician / Plumber — Muted Warm Sand-Amber (full width & centered on mobile) */}
+            <button
+              type="button"
+              onClick={() => onOpenBookingMode('technician_booking')}
+              aria-label="3. Book Electrician / Plumber — Know Required Materials"
+              className="group relative col-span-2 sm:col-span-1 flex items-center justify-center sm:justify-between gap-2 bg-gradient-to-br from-[#FDF8EE] to-[#F7EBD3] hover:from-[#FCF3E2] hover:to-[#F3E2C1] border-[1.5px] border-[#D4B072] hover:border-[#BE944C] shadow-[2px_2px_0px_#E7CFA5] hover:-translate-x-[1px] hover:-translate-y-[1px] hover:shadow-[3px_3px_0px_#DFC08B] active:scale-100 active:translate-x-[1px] active:translate-y-[1px] active:shadow-[1px_1px_0px_#E7CFA5] px-2.5 sm:px-3 pt-2 pb-1.5 rounded-xl transition-all duration-150 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#BE944C]"
+            >
+              <span className="absolute -top-[9px] left-1/2 -translate-x-1/2 sm:left-2.5 sm:translate-x-0 px-2 py-[2px] rounded-full bg-[#334155] text-[#F5D68B] border border-[#475569] text-[8.5px] sm:text-[9px] font-extrabold uppercase tracking-wider leading-none shadow-[1px_1px_0px_#CBD5E1] whitespace-nowrap">
+                ON-SITE
               </span>
-              <span className="text-[10px] text-amber-700 font-semibold block truncate">Know Required Materials</span>
-            </div>
-          </button>
+              <span className="flex items-center gap-2 sm:gap-2.5 min-w-0">
+                <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-[#F4E3C1] text-[#9A5B13] border border-[#DFC088] flex items-center justify-center shrink-0">
+                  <Wrench className="w-3.5 h-3.5 sm:w-4 sm:h-4 stroke-[2.2]" aria-hidden="true" />
+                </span>
+                <span className="min-w-0">
+                  <span className="font-bold text-[#1E293B] text-[11.5px] sm:text-xs tracking-tight block truncate leading-tight">
+                    3. Book Electrician / Plumber
+                  </span>
+                  <span className="text-[10px] sm:text-[11px] text-[#9A5E18] font-medium block truncate leading-tight mt-0.5">
+                    Know Required Materials
+                  </span>
+                </span>
+              </span>
+              <ArrowRight
+                className="hidden sm:block w-3.5 h-3.5 text-[#B57B2E] shrink-0 transition-transform duration-150 group-hover:translate-x-0.5"
+                aria-hidden="true"
+              />
+            </button>
+          </div>
         </div>
 
         {/* Category Navigation Strip (below the 3 Order Ways, pins beneath top bar on scroll) */}
