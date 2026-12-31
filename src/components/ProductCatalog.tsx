@@ -6,6 +6,8 @@ import { Product, CartItem, CategoryConfig, StoreSettings } from '../types';
 import {
   ShoppingCart,
   MessageSquare,
+  MessageCircle,
+  Phone,
   Check,
   ArrowUpDown,
   Filter,
@@ -1014,9 +1016,7 @@ export const ProductCatalog: React.FC<ProductCatalogProps> = ({
       {activeCatSeo ? (
         <div className="mb-3 rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-2.5 sm:px-4 sm:py-3">
           <h1 id="catalog" className="text-base sm:text-lg font-black text-slate-900 tracking-tight leading-snug">
-            {activeCatSeo.isEmpty
-              ? `${categoryTitle} — Coming Soon`
-              : `${categoryTitle} Materials in LB Nagar, Hyderabad`}
+            {activeCatSeo.h1}
           </h1>
           <p className="text-xs sm:text-[13px] text-slate-600 mt-1 leading-relaxed max-w-4xl">
             {activeCatSeo.intro}
@@ -1885,6 +1885,54 @@ export const ProductCatalog: React.FC<ProductCatalogProps> = ({
             </div>
           )}
         </>
+      )}
+
+      {/* Compact Category FAQ & Express/Bulk Lead Bar (mirrored verbatim in FAQPage JSON-LD) */}
+      {activeCatSeo && !activeCatSeo.isEmpty && (
+        <div className="mt-6 rounded-2xl bg-white border border-slate-200/90 p-4 sm:p-6 space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3.5">
+            <div>
+              <h2 className="text-sm sm:text-base font-black text-slate-900">
+                {categoryTitle} Delivery &amp; Bulk Supply FAQs
+              </h2>
+              <p className="text-xs text-slate-500 mt-0.5">
+                15–30 min express near LB Nagar · Same-day bulk orders across all of Hyderabad
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2 shrink-0">
+              <a
+                href={`${CANONICAL_NAP.whatsappUrl}?text=${encodeURIComponent(
+                  `Hi Minute Materials, I need a quote / express delivery for ${categoryTitle} materials in Hyderabad.`
+                )}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition"
+              >
+                <MessageCircle className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>WhatsApp List</span>
+              </a>
+              <a
+                href={`tel:${CANONICAL_NAP.phoneE164}`}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition"
+              >
+                <Phone className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Call {CANONICAL_NAP.phoneDisplay}</span>
+              </a>
+            </div>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {activeCatSeo.faqs.map((faq) => (
+              <div key={faq.question} className="space-y-1">
+                <h3 className="text-xs sm:text-[13px] font-bold text-slate-900">
+                  {faq.question}
+                </h3>
+                <p className="text-xs text-slate-600 leading-relaxed">
+                  {faq.answer}
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
       )}
 
       {/* Multi-Size Prompt Modal (opened when clicking + Add on multi-size products) */}

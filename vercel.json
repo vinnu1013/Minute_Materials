@@ -37,6 +37,43 @@
       ]
     }
   ],
+  "redirects": [
+    {
+      "source": "/plumbing-materials-lb-nagar",
+      "destination": "/?category=plumbing",
+      "permanent": true
+    },
+    {
+      "source": "/electrical-materials-lb-nagar",
+      "destination": "/?category=electrical",
+      "permanent": true
+    },
+    {
+      "source": "/hardware-supplies-lb-nagar",
+      "destination": "/?category=tools",
+      "permanent": true
+    },
+    {
+      "source": "/plumbers-electricians-lb-nagar",
+      "destination": "/#bulk-orders-hyderabad",
+      "permanent": true
+    },
+    {
+      "source": "/bulk-orders-hyderabad",
+      "destination": "/#bulk-orders-hyderabad",
+      "permanent": true
+    },
+    {
+      "source": "/locations/:slug",
+      "destination": "/#bulk-orders-hyderabad",
+      "permanent": true
+    },
+    {
+      "source": "/delivery/:slug",
+      "destination": "/#express-delivery-areas",
+      "permanent": true
+    }
+  ],
   "rewrites": [
     {
       "source": "/api/(.*)",
@@ -47,48 +84,19 @@
       "destination": "/api"
     },
     {
-      "source": "/plumbing-materials-lb-nagar",
-      "destination": "/plumbing-materials-lb-nagar/index.html"
+      "source": "/",
+      "has": [{ "type": "query", "key": "category", "value": "plumbing" }],
+      "destination": "/_categories/plumbing/index.html"
     },
     {
-      "source": "/electrical-materials-lb-nagar",
-      "destination": "/electrical-materials-lb-nagar/index.html"
+      "source": "/",
+      "has": [{ "type": "query", "key": "category", "value": "electrical" }],
+      "destination": "/_categories/electrical/index.html"
     },
     {
-      "source": "/hardware-supplies-lb-nagar",
-      "destination": "/hardware-supplies-lb-nagar/index.html"
-    },
-    {
-      "source": "/plumbers-electricians-lb-nagar",
-      "destination": "/plumbers-electricians-lb-nagar/index.html"
-    },
-    {
-      "source": "/bulk-orders-hyderabad",
-      "destination": "/bulk-orders-hyderabad/index.html"
-    },
-    {
-      "source": "/delivery/lb-nagar",
-      "destination": "/delivery/lb-nagar/index.html"
-    },
-    {
-      "source": "/delivery/vanasthalipuram",
-      "destination": "/delivery/vanasthalipuram/index.html"
-    },
-    {
-      "source": "/delivery/hastinapuram",
-      "destination": "/delivery/hastinapuram/index.html"
-    },
-    {
-      "source": "/delivery/nagole",
-      "destination": "/delivery/nagole/index.html"
-    },
-    {
-      "source": "/delivery/kothapet",
-      "destination": "/delivery/kothapet/index.html"
-    },
-    {
-      "source": "/delivery/uppal",
-      "destination": "/delivery/uppal/index.html"
+      "source": "/",
+      "has": [{ "type": "query", "key": "category", "value": "tools" }],
+      "destination": "/_categories/tools/index.html"
     },
     {
       "source": "/about",
@@ -125,10 +133,6 @@
     {
       "source": "/scanner/",
       "destination": "/scanner/index.html"
-    },
-    {
-      "source": "/locations/:slug",
-      "destination": "/locations/:slug/index.html"
     },
     {
       "source": "/(.*)",

@@ -13,9 +13,7 @@ import { DEFAULT_CATEGORIES } from '../data/categories';
 import { generateDirectWhatsAppChatUrl } from '../utils/whatsapp';
 import { CompanyPageId } from './CompanyPages';
 import { Logo } from './Logo';
-import { DELIVERY_ZONES } from '../data/deliveryZones';
 import { CANONICAL_NAP } from '../data/seoContent';
-import { SEO_LANDING_PAGES, type SeoLandingSlug } from '../data/seoLandingPages';
 import {
   WhatsAppGlyph,
   WhatsAppBadgeIcon,
@@ -27,8 +25,6 @@ import {
 interface FooterProps {
   onSelectCategory: (category: string) => void;
   onNavigatePage: (page: CompanyPageId) => void;
-  onNavigateZone?: (slug: string) => void;
-  onNavigateLandingPage?: (slug: SeoLandingSlug) => void;
   activePage?: CompanyPageId;
   onOpenUploadModal: () => void;
   onOpenCallModal: () => void;
@@ -42,8 +38,6 @@ interface FooterProps {
 export const Footer: React.FC<FooterProps> = ({
   onSelectCategory,
   onNavigatePage,
-  onNavigateZone,
-  onNavigateLandingPage,
   activePage = 'home',
   onOpenUploadModal,
   onOpenCallModal,
@@ -126,7 +120,8 @@ export const Footer: React.FC<FooterProps> = ({
               {categories.map((cat) => (
                 <li key={cat.id}>
                   <a
-                    href={`/?category=${encodeURIComponent(cat.id)}#catalog`}
+                    href={`/?category=${encodeURIComponent(cat.id)}`}
+                    title={`${cat.name} materials in LB Nagar & Hyderabad`}
                     onClick={(e) => {
                       e.preventDefault();
                       onSelectCategory(cat.id);
@@ -186,27 +181,32 @@ export const Footer: React.FC<FooterProps> = ({
                   <span className="text-orange-500 font-bold">›</span> Pipe &amp; Wire Buying Guide
                 </a>
               </li>
-              <li className="pt-2 border-t border-navy-800/80">
-                <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">
-                  Dedicated Supply Pages
-                </span>
+              <li>
+                <a
+                  href="/#bulk-orders-hyderabad"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onNavigatePage('home');
+                    setTimeout(() => document.getElementById('bulk-orders-hyderabad')?.scrollIntoView({ behavior: 'smooth' }), 60);
+                  }}
+                  className="hover:text-orange-400 transition flex items-center gap-1.5 cursor-pointer font-semibold text-amber-300"
+                >
+                  <span className="text-orange-500 font-bold">›</span> Bulk Orders (All Hyderabad)
+                </a>
               </li>
-              {SEO_LANDING_PAGES.map((lp) => (
-                <li key={lp.slug}>
-                  <a
-                    href={lp.path}
-                    onClick={(e) => {
-                      if (onNavigateLandingPage) {
-                        e.preventDefault();
-                        onNavigateLandingPage(lp.slug);
-                      }
-                    }}
-                    className="hover:text-orange-400 transition flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <span className="text-orange-500 font-bold">›</span> {lp.navLabel}
-                  </a>
-                </li>
-              ))}
+              <li>
+                <a
+                  href="/#express-delivery-areas"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onNavigatePage('home');
+                    setTimeout(() => document.getElementById('express-delivery-areas')?.scrollIntoView({ behavior: 'smooth' }), 60);
+                  }}
+                  className="hover:text-orange-400 transition flex items-center gap-1.5 cursor-pointer"
+                >
+                  <span className="text-orange-500 font-bold">›</span> LB Nagar 15–30 Min Express Areas
+                </a>
+              </li>
             </ul>
           </div>
 
@@ -332,44 +332,20 @@ export const Footer: React.FC<FooterProps> = ({
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2 text-[11px]">
-            {DELIVERY_AREAS.map((area) => {
-              const matchingZone = DELIVERY_ZONES.find(
-                (z) => area.name.toLowerCase().includes(z.name.toLowerCase())
-              );
-              if (matchingZone && onNavigateZone) {
-                return (
-                  <a
-                    key={area.name}
-                    href={`/delivery/${matchingZone.slug}`}
-                    onClick={(e) => {
-                      e.preventDefault();
-                      onNavigateZone(matchingZone.slug);
-                    }}
-                    className="p-2 rounded-lg bg-slate-950/80 hover:bg-slate-800/80 border border-slate-800/60 hover:border-amber-500/40 transition cursor-pointer flex flex-col justify-between text-left"
-                  >
-                    <span className="font-semibold text-slate-200 truncate">{area.name}</span>
-                    <span className="text-[10px] text-emerald-400 font-bold flex items-center gap-1 mt-1">
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                      {area.timeMins} mins
-                    </span>
-                  </a>
-                );
-              }
-              return (
-                <button
-                  type="button"
-                  key={area.name}
-                  onClick={onOpenLocationModal}
-                  className="p-2 rounded-lg bg-slate-950/80 hover:bg-slate-800/80 border border-slate-800/60 transition cursor-pointer flex flex-col justify-between text-left"
-                >
-                  <span className="font-semibold text-slate-200 truncate">{area.name}</span>
-                  <span className="text-[10px] text-emerald-400 font-bold flex items-center gap-1 mt-1">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                    {area.timeMins} mins
-                  </span>
-                </button>
-              );
-            })}
+            {DELIVERY_AREAS.map((area) => (
+              <button
+                type="button"
+                key={area.name}
+                onClick={onOpenLocationModal}
+                className="p-2 rounded-lg bg-slate-950/80 hover:bg-slate-800/80 border border-slate-800/60 hover:border-amber-500/40 transition cursor-pointer flex flex-col justify-between text-left"
+              >
+                <span className="font-semibold text-slate-200 truncate">{area.name}</span>
+                <span className="text-[10px] text-emerald-400 font-bold flex items-center gap-1 mt-1">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                  {area.timeMins} mins
+                </span>
+              </button>
+            ))}
           </div>
         </div>
 

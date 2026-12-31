@@ -226,11 +226,8 @@ export function buildProductJsonLdObject(
     .replace(/\s*Search terms:[\s\S]*$/i, '')
     .trim();
 
-  const categoryLandingPath = String(product.category || '').toLowerCase().includes('plumb')
-    ? '/plumbing-materials-lb-nagar'
-    : String(product.category || '').toLowerCase().includes('electr')
-    ? '/electrical-materials-lb-nagar'
-    : '/hardware-supplies-lb-nagar';
+  const catId = String(product.category || 'all').toLowerCase().trim();
+  const categoryCatalogUrl = `${CANONICAL_NAP.siteUrl}/?category=${encodeURIComponent(catId)}`;
 
   return {
     '@context': 'https://schema.org',
@@ -271,7 +268,7 @@ export function buildProductJsonLdObject(
             '@type': 'ListItem',
             position: 2,
             name: categoryName,
-            item: `${CANONICAL_NAP.siteUrl}${categoryLandingPath}`,
+            item: categoryCatalogUrl,
           },
           { '@type': 'ListItem', position: 3, name: product.name, item: canonicalUrl },
         ],

@@ -25,7 +25,6 @@ import {
 } from 'lucide-react';
 import { CategoryConfig, Product, StoreSettings } from '../types';
 import { DEFAULT_CATEGORIES } from '../data/categories';
-import { SEO_LANDING_PAGES, type SeoLandingSlug } from '../data/seoLandingPages';
 import { useVoiceSearch } from '../hooks/useVoiceSearch';
 import {
   buildSearchIndex,
@@ -52,7 +51,6 @@ interface HeaderProps {
   categories?: CategoryConfig[];
   onSelectProduct?: (product: Product) => void;
   onSelectCategory?: (categoryId: string, subcategory?: string) => void;
-  onNavigateLandingPage?: (slug: SeoLandingSlug) => void;
 }
 
 const HighlightedText: React.FC<{ text: string; query: string }> = ({ text, query }) => {
@@ -103,7 +101,6 @@ export const Header: React.FC<HeaderProps> = ({
   categories = [],
   onSelectProduct,
   onSelectCategory,
-  onNavigateLandingPage,
 }) => {
   const [internalShowPinModal, setInternalShowPinModal] = useState(false);
   const showPinModal = externalShowPinModal !== undefined ? externalShowPinModal : internalShowPinModal;
@@ -1029,10 +1026,10 @@ export const Header: React.FC<HeaderProps> = ({
         <div
           ref={catBarRef}
           style={isCatBarFixed ? { top: `${topBarHeight}px` } : undefined}
-          className={`px-2 sm:px-4 lg:px-6 py-1.5 sm:py-2 border-t border-slate-200/75 bg-white flex items-center gap-3 sm:gap-5 transition-shadow duration-200 ${
+          className={`px-2 sm:px-4 lg:px-6 py-1.5 sm:py-2 border-t border-slate-200/80 bg-gradient-to-r from-white via-[#FBFBFD] to-white flex items-center gap-3 sm:gap-5 transition-shadow duration-200 ${
             isCatBarFixed
-              ? 'fixed left-0 right-0 z-[39] shadow-md border-b border-slate-200/80'
-              : 'relative'
+              ? 'fixed left-0 right-0 z-[39] shadow-md border-b border-slate-200/90'
+              : 'relative border-b border-slate-200/70'
           }`}
         >
           {/* All categories selector button + dropdown */}
@@ -1082,6 +1079,7 @@ export const Header: React.FC<HeaderProps> = ({
                     <a
                       key={cat.id}
                       href={`/?category=${encodeURIComponent(cat.id)}#product-catalog`}
+                      title={`${cat.name} materials in LB Nagar & Hyderabad`}
                       onClick={(e) => {
                         e.preventDefault();
                         setIsAllCategoriesOpen(false);
@@ -1100,24 +1098,21 @@ export const Header: React.FC<HeaderProps> = ({
                   );
                 })}
                 <div className="my-1 border-t border-slate-100" />
-                <div className="px-3.5 pt-1.5 pb-1 text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
-                  Supply &amp; Service Pages
-                </div>
-                {SEO_LANDING_PAGES.map((lp) => (
-                  <a
-                    key={lp.slug}
-                    href={lp.path}
-                    onClick={(e) => {
-                      e.preventDefault();
-                      setIsAllCategoriesOpen(false);
-                      if (onNavigateLandingPage) onNavigateLandingPage(lp.slug);
-                    }}
-                    className="flex items-center justify-between gap-2 px-3.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-amber-50/80 hover:text-amber-800 transition-colors"
-                  >
-                    <span className="truncate">{lp.navLabel}</span>
-                    <ArrowRight className="w-3 h-3 text-slate-400 shrink-0" aria-hidden="true" />
-                  </a>
-                ))}
+                <a
+                  href="/#bulk-orders-hyderabad"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    setIsAllCategoriesOpen(false);
+                    if (onNavigateHome) onNavigateHome();
+                    setTimeout(() => {
+                      document.getElementById('bulk-orders-hyderabad')?.scrollIntoView({ behavior: 'smooth' });
+                    }, 80);
+                  }}
+                  className="flex items-center justify-between gap-2 px-3.5 py-2 text-xs font-bold text-[#9A4315] hover:bg-amber-50/80 transition-colors"
+                >
+                  <span>Bulk Orders (All Hyderabad)</span>
+                  <ArrowRight className="w-3 h-3 shrink-0" aria-hidden="true" />
+                </a>
               </div>
             )}
           </div>
@@ -1149,7 +1144,8 @@ export const Header: React.FC<HeaderProps> = ({
                   ref={(el) => {
                     catLinkRefs.current[cat.id.toLowerCase()] = el;
                   }}
-                  href={`/?category=${encodeURIComponent(cat.id)}#product-catalog`}
+                  href={`/?category=${encodeURIComponent(cat.id)}`}
+                  title={`${cat.name} materials in LB Nagar & Hyderabad`}
                   onClick={(e) => {
                     e.preventDefault();
                     if (onSelectCategory) onSelectCategory(cat.id);
@@ -1159,7 +1155,7 @@ export const Header: React.FC<HeaderProps> = ({
                   className={`relative text-xs sm:text-[13px] font-bold whitespace-nowrap py-2 border-b-2 border-transparent transition-colors shrink-0 focus-visible:outline-none focus-visible:text-amber-700 ${
                     isSelected
                       ? 'text-slate-950'
-                      : 'text-slate-600 hover:text-slate-950'
+                      : 'text-slate-700 hover:text-amber-700'
                   }`}
                 >
                   {cat.name}
@@ -1167,12 +1163,14 @@ export const Header: React.FC<HeaderProps> = ({
               );
             })}
             <a
-              href="/bulk-orders-hyderabad"
+              href="/#bulk-orders-hyderabad"
+              title="Bulk Plumbing, Electrical & Hardware Orders Across All of Hyderabad"
               onClick={(e) => {
-                if (onNavigateLandingPage) {
-                  e.preventDefault();
-                  onNavigateLandingPage('bulk-orders-hyderabad');
-                }
+                e.preventDefault();
+                if (onNavigateHome) onNavigateHome();
+                setTimeout(() => {
+                  document.getElementById('bulk-orders-hyderabad')?.scrollIntoView({ behavior: 'smooth' });
+                }, 80);
               }}
               className="relative text-xs sm:text-[13px] font-bold whitespace-nowrap py-2 border-b-2 border-transparent text-[#9A4315] hover:text-[#6E2D0B] transition-colors shrink-0 focus-visible:outline-none focus-visible:text-amber-700"
             >

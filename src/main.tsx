@@ -10,7 +10,10 @@ const appTree = (
   </StrictMode>
 );
 
-if (rootEl.hasChildNodes() && rootEl.firstElementChild) {
+const isStaticSeoFallback =
+  rootEl.firstElementChild?.getAttribute('data-seo-fallback') === 'true';
+
+if (rootEl.hasChildNodes() && rootEl.firstElementChild && !isStaticSeoFallback) {
   hydrateRoot(rootEl, appTree);
 } else {
   createRoot(rootEl).render(appTree);

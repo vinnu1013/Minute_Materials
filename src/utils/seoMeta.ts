@@ -1,8 +1,6 @@
 import type { CompanyPageId } from '../components/CompanyPages';
 import { CANONICAL_NAP } from '../data/seoContent';
-import { DELIVERY_ZONES, getDeliveryZoneBySlug } from '../data/deliveryZones';
 import { DEFAULT_CATEGORIES, getCategoryDisplayName } from '../data/categories';
-import { SEO_LANDING_PAGES, getSeoLandingBySlug, resolveSeoLandingFromPath } from '../data/seoLandingPages';
 import type { CategoryConfig, Product } from '../types';
 
 export const SITE_URL = CANONICAL_NAP.siteUrl;
@@ -21,7 +19,7 @@ export const ROUTE_META: Record<CompanyPageId, RouteMeta> = {
   home: {
     title: 'Plumbing, Electrical & Hardware LB Nagar | Minute Materials',
     description:
-      '15–30 min delivery of Ashirvad pipes, Polycab wires, Anchor switches & hardware in LB Nagar 5 km radius, plus bulk supply across Hyderabad. Call +91 83328 69926.',
+      '15–30 min express delivery of Ashirvad pipes, Polycab wires, Anchor switches & hardware tools in LB Nagar & nearby 5 km areas, plus bulk supply across all of Hyderabad. Call +91 83328 69926.',
     canonicalPath: '/',
   },
   about: {
@@ -31,7 +29,7 @@ export const ROUTE_META: Record<CompanyPageId, RouteMeta> = {
     canonicalPath: '/about',
   },
   categories: {
-    title: 'Plumbing, Electrical & Hardware Categories',
+    title: 'Plumbing, Electrical & Hardware Categories | Minute Materials',
     description:
       'Browse active categories: CPVC/UPVC pipes, brass fittings, FRLS copper wires, modular switches, MCBs & tools stocked for 15–30 min Hyderabad delivery.',
     canonicalPath: '/categories',
@@ -71,23 +69,45 @@ export const ROUTE_META: Record<CompanyPageId, RouteMeta> = {
 export interface CategorySeoInfo {
   title: string;
   description: string;
+  h1: string;
   intro: string;
   canonicalPath: string;
   robots: string;
   isEmpty: boolean;
+  faqs: Array<{ question: string; answer: string }>;
 }
 
-const CATEGORY_INTROS: Record<string, string> = {
-  plumbing:
-    'Genuine ISI-certified Ashirvad, Sudhakar, and Cera CPVC (SDR-11/13.5), UPVC, and SWR pipes, brass MTA/FTA fittings, valves, and sanitaryware—stocked for 15–30 minute Hyderabad dispatch from our Chinthalkunta / LB Nagar Ring Road hub.',
-  electrical:
-    'Authorized Polycab FRLS copper wires (0.75 to 6.0 sq mm), Anchor by Panasonic modular switches and sockets, MCBs, 30mA RCCBs, DB enclosures, and Maru PVC conduits—dispatched in 15–30 minutes across LB Nagar, Vanasthalipuram, and nearby zones.',
-  tools:
-    'Trade-grade technician hand tools, voltage testers, pipe wrenches, spanners, POP drywall screws, wall plugs, SDS drill bits, cutting wheels, Teflon tapes, M-Seal, and solvent cements—ready for 15–30 minute site-gate delivery across Hyderabad.',
-  fans:
-    'Ceiling fans, exhaust fans, table fans, and portable fans are currently being onboarded to our live Hyderabad inventory. Order directly via WhatsApp slip (+91 83328 69926) for instant stock check and dispatch.',
-  lights:
-    'LED tube lights, bulbs, bed lamps, and decorative lighting fixtures are currently being onboarded to our live Hyderabad inventory. Send your requirement via WhatsApp slip (+91 83328 69926) for immediate availability and dispatch.',
+const CATEGORY_INTROS: Record<string, { h1: string; intro: string; title: string }> = {
+  plumbing: {
+    title: 'Plumbing Materials in LB Nagar & Hyderabad | Minute Materials',
+    h1: 'Plumbing Materials in LB Nagar, Hyderabad',
+    intro:
+      'Shop genuine ISI-certified Ashirvad, Sudhakar, and Cera CPVC (SDR-11/13.5), UPVC, and SWR pipes, brass MTA/FTA fittings, valves, taps, and sanitaryware—15–30 min express delivery across LB Nagar, Vanasthalipuram, Hastinapuram, Nagole, Kothapet & Uppal, plus bulk plumbing orders across all of Hyderabad.',
+  },
+  electrical: {
+    title: 'Electrical Materials in LB Nagar & Hyderabad | Minute Materials',
+    h1: 'Electrical Materials in LB Nagar, Hyderabad',
+    intro:
+      'Order authorized Polycab FRLS copper wires (0.75 to 6.0 sq mm), Anchor by Panasonic modular switches & sockets, MCBs, 30mA RCCBs, DB boxes, and Maru PVC conduits—15–30 min express delivery near LB Nagar and same-day bulk electrical supply across Hyderabad.',
+  },
+  tools: {
+    title: 'Hardware & Tools in LB Nagar & Hyderabad | Minute Materials',
+    h1: 'Hardware & Technician Tools in LB Nagar, Hyderabad',
+    intro:
+      'Stock up on trade-grade voltage testers, pliers, pipe wrenches, screwdrivers, POP drywall screws, wall plugs, SDS drill bits, cutting wheels, Teflon tapes, M-Seal, and solvent cements—delivered in 15–30 min in LB Nagar and bulk supplied across Hyderabad.',
+  },
+  fans: {
+    title: 'Ceiling & Exhaust Fans in LB Nagar | Minute Materials',
+    h1: 'Ceiling, Exhaust & Table Fans in LB Nagar, Hyderabad',
+    intro:
+      'High-speed ceiling fans, kitchen/bathroom exhaust fans, table fans, and pedestal fans are currently being onboarded to our live Hyderabad catalog. Order directly on WhatsApp (+91 83328 69926) for instant stock check and dispatch.',
+  },
+  lights: {
+    title: 'LED Lights & Bulbs in LB Nagar | Minute Materials',
+    h1: 'LED Lights, Tube Lights & Bulbs in LB Nagar, Hyderabad',
+    intro:
+      'LED tube lights, bulbs, bed lamps, and decorative lighting fixtures are currently being onboarded to our live Hyderabad catalog. Send your requirement on WhatsApp (+91 83328 69926) for immediate availability and dispatch.',
+  },
 };
 
 export function getCategorySeoInfo(
@@ -102,38 +122,50 @@ export function getCategorySeoInfo(
   ).length;
   const isEmpty = count === 0;
 
-  const customIntro =
-    CATEGORY_INTROS[norm] ||
+  const preset = CATEGORY_INTROS[norm];
+
+  const intro =
+    preset?.intro ||
     (isEmpty
       ? `${displayName} items are coming soon to our online catalog. Send your list via WhatsApp (+91 83328 69926) for immediate stock check and 15–30 minute Hyderabad dispatch.`
-      : `Shop genuine ISI-certified ${displayName.toLowerCase()} materials and trade accessories with verified sizes and 15–30 minute express dispatch across LB Nagar, Vanasthalipuram, and Hyderabad.`);
+      : `Shop genuine ISI-certified ${displayName.toLowerCase()} materials and trade accessories with verified sizes, 15–30 minute express dispatch across LB Nagar, and bulk supply across Hyderabad.`);
+
+  const h1 = isEmpty
+    ? `${displayName} — Coming Soon`
+    : preset?.h1 || `${displayName} Materials in LB Nagar, Hyderabad`;
 
   const title = isEmpty
     ? `${displayName} — Coming Soon | Minute Materials`
-    : `${displayName} Materials in LB Nagar | Minute Materials`;
+    : preset?.title || `${displayName} Materials in LB Nagar & Hyderabad | Minute Materials`;
 
   const description = isEmpty
     ? `${displayName} catalog is coming soon at Minute Materials Hyderabad. Order now via WhatsApp slip at +91 83328 69926.`
-    : customIntro.slice(0, 158);
+    : intro.slice(0, 158);
+
+  const faqs = [
+    {
+      question: `How fast are ${displayName.toLowerCase()} materials delivered near LB Nagar?`,
+      answer: `Standard ${displayName.toLowerCase()} items dispatch from our Chinthalkunta Check Post / LB Nagar hub in 15–30 minutes across LB Nagar, Vanasthalipuram, Hastinapuram, Nagole, Kothapet, Dilsukhnagar, Mansoorabad, Hayathnagar, Uppal, and nearby 5 km neighborhoods (6:00 AM – 11:00 PM IST daily).`,
+    },
+    {
+      question: `Can contractors order bulk ${displayName.toLowerCase()} supplies across Hyderabad?`,
+      answer: `Yes. Send your BOQ or handwritten slip on WhatsApp (${CANONICAL_NAP.phoneDisplay}) for wholesale ${displayName.toLowerCase()} pricing and same-day mini-truck delivery to Madhapur, Gachibowli, Kondapur, Kukatpally, Banjara Hills, Secunderabad, Miyapur, and every area in Hyderabad.`,
+    },
+    {
+      question: `Do I need to login or pay advance to order ${displayName.toLowerCase()} items?`,
+      answer: `No login and ₹0 online advance required for standard orders. Add items to cart, call ${CANONICAL_NAP.phoneDisplay}, or WhatsApp your slip, inspect items at your gate, and pay via UPI or Cash on delivery.`,
+    },
+  ];
 
   return {
     title,
     description,
-    intro: customIntro,
+    h1,
+    intro,
     canonicalPath: `/?category=${encodeURIComponent(norm)}`,
     robots: isEmpty ? NOINDEX_FOLLOW_ROBOTS : DEFAULT_ROBOTS,
     isEmpty,
-  };
-}
-
-export function getDeliveryZoneMeta(slug: string): RouteMeta | null {
-  const zone = getDeliveryZoneBySlug(slug);
-  if (!zone) return null;
-  return {
-    title: zone.metaTitle,
-    description: zone.metaDescription,
-    canonicalPath: `/delivery/${zone.slug}`,
-    robots: DEFAULT_ROBOTS,
+    faqs,
   };
 }
 
@@ -159,16 +191,3 @@ export const PAGE_PATHS: Record<CompanyPageId, string> = {
   privacy: '/privacy-policy',
   terms: '/terms',
 };
-
-export function getSeoLandingMeta(slug: string): RouteMeta | null {
-  const page = getSeoLandingBySlug(slug);
-  if (!page) return null;
-  return {
-    title: page.metaTitle,
-    description: page.metaDescription,
-    canonicalPath: page.path,
-    robots: DEFAULT_ROBOTS,
-  };
-}
-
-export { DELIVERY_ZONES, SEO_LANDING_PAGES, resolveSeoLandingFromPath };

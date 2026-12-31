@@ -11,18 +11,11 @@ import {
   ROUTE_META,
   SITE_URL,
   getCategorySeoInfo,
-  getDeliveryZoneMeta,
-  getSeoLandingMeta,
   resolvePageFromPath,
 } from './utils/seoMeta';
 import { CANONICAL_NAP, FAQ_ITEMS } from './data/seoContent';
-import { getDeliveryZoneBySlug, resolveDeliveryZoneFromPath } from './data/deliveryZones';
-import {
-  HYDERABAD_LOCATIONS,
-  getLocationBySlug,
-  resolveLocationFromPath,
-} from './data/locations';
-import { buildLocationFaqs } from './components/LocationPage';
+import { TIER_1_LOCATIONS, TIER_2_LOCATIONS } from './data/locations';
+import { HOME_FAQS } from './components/HomeAeoGeoGuide';
 import {
   buildProductJsonLdObject,
   buildProductSeoMetadata,
@@ -30,17 +23,27 @@ import {
   getCanonicalProductPath,
 } from './utils/productSeo';
 import { buildSitemapXml } from './utils/sitemapBuilder';
-import {
-  EXPRESS_FIVE_KM_AREAS,
-  getSeoLandingBySlug,
-  resolveSeoLandingFromPath,
-} from './data/seoLandingPages';
 import { getCategoryDisplayName } from './data/categories';
 
-export const LOCATION_SLUGS: string[] = HYDERABAD_LOCATIONS.map((l) => l.slug);
+export const ACTIVE_CATEGORY_IDS: string[] = (() => {
+  const allProducts = buildCompiledInitialProducts();
+  const inStockCats = new Set(
+    allProducts
+      .filter((p) => p && p.id && p.stockStatus !== 'out_of_stock')
+      .map((p) => String(p.category || '').toLowerCase().trim())
+      .filter(Boolean)
+  );
+  return ADMIN_CATEGORIES.map((c) => c.id.toLowerCase().trim()).filter(
+    (id) => id && id !== 'all' && inStockCats.has(id)
+  );
+})();
 
 export function generateStaticSitemapXml(): string {
-  return buildSitemapXml(buildCompiledInitialProducts());
+  return buildSitemapXml(
+    buildCompiledInitialProducts(),
+    new Date().toISOString().split('T')[0],
+    ADMIN_CATEGORIES
+  );
 }
 
 export interface SsrRenderResult {
@@ -53,8 +56,12 @@ export interface SsrRenderResult {
   ogImage?: string;
 }
 
+export interface ProductPrerenderEntry extends SsrRenderResult {
+  routePath: string;
+}
+
 function escapeAttr(value: string): string {
-  return value
+  return String(value ?? '')
     .replace(/&/g, '&amp;')
     .replace(/"/g, '&quot;')
     .replace(/</g, '&lt;')
@@ -62,7 +69,10 @@ function escapeAttr(value: string): string {
 }
 
 function escapeHtmlText(value: string): string {
-  return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
 }
 
 function resolveAbsoluteImg(imgPath?: string): string {
@@ -76,22 +86,18 @@ function cleanDescription(text?: string): string {
   return (text || '').replace(/\s*Search terms:[\s\S]*$/i, '').trim();
 }
 
-function buildItemListJsonLd(
-  products: Product[],
-  listName: string,
-  listUrl: string,
-  breadcrumbItems?: Array<{ name: string; item: string }>
-): string {
-  // Emit canonical grouped items so variant duplicates don't flood ItemList
+function buildItemListNode(products: Product[], listName: string, listUrl: string) {
   const groups = groupProductsByBaseName(products);
   const picked: Product[] = [];
   for (const grp of groups) {
-    const priced = grp.variants.find((v) => Number(v.price) > 0 && v.stockStatus !== 'out_of_stock');
+    const priced = grp.variants.find(
+      (v) => Number(v.price) > 0 && v.stockStatus !== 'out_of_stock'
+    );
     if (priced) picked.push(priced);
     if (picked.length >= 30) break;
   }
 
-  const itemListNode = {
+  return {
     '@type': 'ItemList',
     name: listName,
     url: listUrl,
@@ -109,7 +115,7 @@ function buildItemListJsonLd(
           sku: prod.sku || prod.id,
           description:
             cleanDescription(prod.description) ||
-            `${prod.name} available with 15–30 minute express delivery in LB Nagar, Vanasthalipuram & Hyderabad.`,
+            `${prod.name} available with 15–30 minute express delivery in LB Nagar, Vanasthalipuram & bulk supply across Hyderabad.`,
           ...(prod.brand ? { brand: { '@type': 'Brand', name: prod.brand } } : {}),
           offers: {
             '@type': 'Offer',
@@ -126,123 +132,42 @@ function buildItemListJsonLd(
       };
     }),
   };
-
-  if (breadcrumbItems && breadcrumbItems.length > 0) {
-    const graph = {
-      '@context': 'https://schema.org',
-      '@graph': [
-        {
-          '@type': 'BreadcrumbList',
-          itemListElement: breadcrumbItems.map((b, i) => ({
-            '@type': 'ListItem',
-            position: i + 1,
-            name: b.name,
-            item: b.item,
-          })),
-        },
-        {
-          '@type': 'CollectionPage',
-          name: listName,
-          url: listUrl,
-          mainEntity: itemListNode,
-        },
-      ],
-    };
-    return JSON.stringify(graph).replace(/</g, '\\u003c');
-  }
-
-  return JSON.stringify({ '@context': 'https://schema.org', ...itemListNode }).replace(
-    /</g,
-    '\\u003c'
-  );
 }
 
-function buildProductDetailJsonLd(product: Product, canonicalUrl: string): string {
-  const schema = buildProductJsonLdObject(product, canonicalUrl, ADMIN_CATEGORIES);
-  return JSON.stringify(schema).replace(/</g, '\\u003c');
-}
+function buildHomeGraphJsonLd(products: Product[]): string {
+  const listUrl = `${SITE_URL}/`;
+  const allAreas = [
+    ...TIER_1_LOCATIONS.map((l) => ({
+      '@type': 'Place',
+      name: `${l.name}, Hyderabad (15–30 Min Express)`,
+    })),
+    ...TIER_2_LOCATIONS.map((l) => ({
+      '@type': 'Place',
+      name: `${l.name}, Hyderabad (Bulk Supply)`,
+    })),
+    { '@type': 'City', name: 'Hyderabad' },
+  ];
 
-function buildLocationJsonLd(slug: string): string {
-  const loc = getLocationBySlug(slug);
-  if (!loc) return '{}';
-  const pageUrl = `${SITE_URL}/locations/${loc.slug}`;
-  const isExpress = loc.tier === 1;
-  const faqs = buildLocationFaqs(loc);
-
-  const schema = {
+  const graph = {
     '@context': 'https://schema.org',
     '@graph': [
       {
-        '@type': 'BreadcrumbList',
-        itemListElement: [
-          { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE_URL}/` },
-          {
-            '@type': 'ListItem',
-            position: 2,
-            name: `${loc.name}, Hyderabad`,
-            item: pageUrl,
-          },
-        ],
-      },
-      {
-        '@type': 'LocalBusiness',
-        '@id': `${pageUrl}#localbusiness`,
-        name: `${CANONICAL_NAP.brandName} — ${loc.name}`,
-        description: isExpress
-          ? `15–30 min express plumbing, electrical & hardware delivery in ${loc.name}, Hyderabad from our Chinthalkunta / LB Nagar hub.`
-          : `Same-day bulk plumbing, electrical & hardware supply in ${loc.name}, Hyderabad for builders, contractors & apartments.`,
-        url: pageUrl,
+        '@type': 'HardwareStore',
+        '@id': `${SITE_URL}/#service-areas`,
+        name: CANONICAL_NAP.brandName,
+        url: listUrl,
         telephone: CANONICAL_NAP.phoneE164,
-        email: CANONICAL_NAP.email,
-        image: `${SITE_URL}/og-banner.jpg`,
-        priceRange: '₹₹',
-        openingHours: 'Mo-Su 06:00-23:00',
-        address: {
-          '@type': 'PostalAddress',
-          streetAddress: CANONICAL_NAP.streetAddress,
-          addressLocality: CANONICAL_NAP.city,
-          addressRegion: CANONICAL_NAP.region,
-          postalCode: CANONICAL_NAP.postalCode,
-          addressCountry: CANONICAL_NAP.country,
-        },
-        geo: {
-          '@type': 'GeoCoordinates',
-          latitude: loc.lat,
-          longitude: loc.lng,
-        },
-        areaServed: {
-          '@type': 'Place',
-          name: `${loc.name}, Hyderabad, Telangana`,
-          geo: {
-            '@type': 'GeoCoordinates',
-            latitude: loc.lat,
-            longitude: loc.lng,
-          },
-        },
+        areaServed: allAreas,
       },
-      {
-        '@type': 'Service',
-        name: `Plumbing, Electrical & Hardware Materials in ${loc.name}, Hyderabad`,
-        serviceType: isExpress
-          ? 'Express Hardware & Material Delivery'
-          : 'Bulk Construction Material Supply',
-        description: loc.localOverview,
-        url: pageUrl,
-        provider: {
-          '@type': 'HardwareStore',
-          '@id': `${SITE_URL}/#organization`,
-          name: CANONICAL_NAP.brandName,
-          telephone: CANONICAL_NAP.phoneE164,
-        },
-        areaServed: {
-          '@type': 'Place',
-          name: `${loc.name}, Hyderabad, Telangana`,
-        },
-      },
+      buildItemListNode(
+        products,
+        'Minute Materials Express Plumbing, Electrical & Hardware Catalog',
+        listUrl
+      ),
       {
         '@type': 'FAQPage',
-        url: pageUrl,
-        mainEntity: faqs.map((f) => ({
+        url: listUrl,
+        mainEntity: HOME_FAQS.map((f) => ({
           '@type': 'Question',
           name: f.question,
           acceptedAnswer: {
@@ -254,47 +179,52 @@ function buildLocationJsonLd(slug: string): string {
     ],
   };
 
-  return JSON.stringify(schema).replace(/</g, '\\u003c');
+  return JSON.stringify(graph).replace(/</g, '\\u003c');
 }
 
-function buildDeliveryZoneJsonLd(slug: string): string {
-  const zone = getDeliveryZoneBySlug(slug);
-  if (!zone) return '{}';
-  const pageUrl = `${SITE_URL}/delivery/${zone.slug}`;
-  const schema = {
+function buildCategoryGraphJsonLd(
+  products: Product[],
+  categoryId: string,
+  listName: string,
+  listUrl: string,
+  faqs: Array<{ question: string; answer: string }>
+): string {
+  const displayName = getCategoryDisplayName(categoryId, ADMIN_CATEGORIES);
+  const graph = {
     '@context': 'https://schema.org',
     '@graph': [
       {
         '@type': 'BreadcrumbList',
         itemListElement: [
           { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE_URL}/` },
-          {
-            '@type': 'ListItem',
-            position: 2,
-            name: `Delivery to ${zone.name}`,
-            item: pageUrl,
-          },
+          { '@type': 'ListItem', position: 2, name: displayName, item: listUrl },
         ],
       },
       {
-        '@type': 'Service',
-        name: `Express Plumbing, Electrical & Hardware Delivery in ${zone.name}`,
-        description: zone.heroSummary,
-        url: pageUrl,
-        provider: {
-          '@type': 'HardwareStore',
-          '@id': `${SITE_URL}/#organization`,
-          name: CANONICAL_NAP.brandName,
-          telephone: CANONICAL_NAP.phoneE164,
-          email: CANONICAL_NAP.email,
-        },
-        areaServed: {
-          '@type': 'Place',
-          name: `${zone.name}, Hyderabad, Telangana`,
-        },
+        '@type': 'CollectionPage',
+        name: listName,
+        url: listUrl,
+        mainEntity: buildItemListNode(products, listName, listUrl),
+      },
+      {
+        '@type': 'FAQPage',
+        url: listUrl,
+        mainEntity: faqs.map((f) => ({
+          '@type': 'Question',
+          name: f.question,
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: f.answer,
+          },
+        })),
       },
     ],
   };
+  return JSON.stringify(graph).replace(/</g, '\\u003c');
+}
+
+function buildProductDetailJsonLd(product: Product, canonicalUrl: string): string {
+  const schema = buildProductJsonLdObject(product, canonicalUrl, ADMIN_CATEGORIES);
   return JSON.stringify(schema).replace(/</g, '\\u003c');
 }
 
@@ -315,162 +245,85 @@ function buildFaqJsonLd(): string {
   return JSON.stringify(schema).replace(/</g, '\\u003c');
 }
 
-function buildSeoLandingJsonLd(slug: string, allProducts: Product[]): string {
-  const page = getSeoLandingBySlug(slug);
-  if (!page) return '{}';
-  const pageUrl = `${SITE_URL}${page.path}`;
-
-  const areaServedNodes = [
-    ...EXPRESS_FIVE_KM_AREAS.map((area) => ({
-      '@type': 'Place',
-      name: `${area}, Hyderabad`,
-    })),
-    { '@type': 'City', name: 'Hyderabad' },
-  ];
-
-  const mainEntity =
-    page.schemaKind === 'CollectionPage'
-      ? {
-          '@type': 'CollectionPage',
-          name: page.h1,
-          description: page.metaDescription,
-          url: pageUrl,
-          about: {
-            '@type': 'Service',
-            serviceType: page.schemaServiceType,
-            provider: {
-              '@type': 'HardwareStore',
-              '@id': `${SITE_URL}/#organization`,
-              name: CANONICAL_NAP.brandName,
-              telephone: CANONICAL_NAP.phoneE164,
-              email: CANONICAL_NAP.email,
-            },
-            areaServed: areaServedNodes,
-          },
-          hasPart: page.highlights.map((h) => ({
-            '@type': 'OfferCatalog',
-            name: h.title,
-            description: `${h.details} (${h.brands} · ${h.specs})`,
-          })),
-        }
-      : {
-          '@type': 'Service',
-          name: page.h1,
-          serviceType: page.schemaServiceType,
-          description: page.metaDescription,
-          url: pageUrl,
-          provider: {
-            '@type': 'HardwareStore',
-            '@id': `${SITE_URL}/#organization`,
-            name: CANONICAL_NAP.brandName,
-            telephone: CANONICAL_NAP.phoneE164,
-            email: CANONICAL_NAP.email,
-            address: {
-              '@type': 'PostalAddress',
-              streetAddress: CANONICAL_NAP.streetAddress,
-              addressLocality: CANONICAL_NAP.city,
-              addressRegion: CANONICAL_NAP.region,
-              postalCode: CANONICAL_NAP.postalCode,
-              addressCountry: CANONICAL_NAP.country,
-            },
-          },
-          areaServed: areaServedNodes,
-          hasOfferCatalog: {
-            '@type': 'OfferCatalog',
-            name: page.sectionsHeading,
-            itemListElement: page.highlights.map((h) => ({
-              '@type': 'Offer',
-              itemOffered: {
-                '@type': 'Service',
-                name: h.title,
-                description: h.details,
-              },
-            })),
-          },
-        };
-
-  const graph: Array<Record<string, unknown>> = [
-    {
-      '@type': 'BreadcrumbList',
-      itemListElement: [
-        { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE_URL}/` },
-        { '@type': 'ListItem', position: 2, name: page.navLabel, item: pageUrl },
-      ],
-    },
-    mainEntity,
-    {
-      '@type': 'FAQPage',
-      url: pageUrl,
-      mainEntity: page.faqs.map((f) => ({
-        '@type': 'Question',
-        name: f.question,
-        acceptedAnswer: {
-          '@type': 'Answer',
-          text: f.answer,
-        },
-      })),
-    },
-  ];
-
-  // For category landing pages, also attach up to 12 in-stock matching catalog items
-  if (page.schemaKind === 'CollectionPage' && page.catalogCategory !== 'all') {
-    const matched = allProducts.filter(
-      (p) => (p.category || '').toLowerCase() === page.catalogCategory
-    );
-    const groups = groupProductsByBaseName(matched);
-    const picked: Product[] = [];
-    for (const grp of groups) {
-      const priced = grp.variants.find(
-        (v) => Number(v.price) > 0 && v.stockStatus !== 'out_of_stock'
-      );
-      if (priced) picked.push(priced);
-      if (picked.length >= 12) break;
-    }
-    if (picked.length > 0) {
-      graph.push({
-        '@type': 'ItemList',
-        name: `${page.navLabel} — Ready Stock`,
-        url: pageUrl,
-        numberOfItems: picked.length,
-        itemListElement: picked.map((prod, idx) => ({
-          '@type': 'ListItem',
-          position: idx + 1,
-          item: {
-            '@type': 'Product',
-            name: prod.name,
-            url: `${SITE_URL}${getCanonicalProductPath(prod)}`,
-            image: resolveAbsoluteImg(prod.image || prod.images?.[0]),
-            sku: prod.sku || prod.id,
-            ...(prod.brand ? { brand: { '@type': 'Brand', name: prod.brand } } : {}),
-            offers: {
-              '@type': 'Offer',
-              priceCurrency: 'INR',
-              price: Number(prod.price).toFixed(2),
-              availability: 'https://schema.org/InStock',
-              itemCondition: 'https://schema.org/NewCondition',
-            },
-          },
-        })),
-      });
-    }
-  }
-
-  return JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replace(
-    /</g,
-    '\\u003c'
-  );
-}
-
 function resolveCanonicalProduct(product: Product, allProducts: Product[]): Product {
   const targetKey = getProductGroupKey(product);
   const siblings = allProducts.filter((p) => getProductGroupKey(p) === targetKey);
   if (siblings.length <= 1) return product;
-  // Pick the first in-stock priced variant consistently as the canonical parent URL
   return (
     siblings.find((s) => s.stockStatus !== 'out_of_stock' && Number(s.price) > 0) ||
     siblings[0] ||
     product
   );
+}
+
+function buildProductFallbackHtml(product: Product, canonicalUrl: string): string {
+  const categoryName = getCategoryDisplayName(product.category, ADMIN_CATEGORIES);
+  const catId = encodeURIComponent((product.category || '').toLowerCase().trim() || 'plumbing');
+  const desc =
+    cleanDescription(product.description) ||
+    `${product.name} available with 15–30 minute express delivery near LB Nagar and same-day bulk supply across all of Hyderabad.`;
+  const imgUrl = resolveAbsoluteImg(product.image || product.images?.[0]);
+  const priceText = Number(product.price) > 0 ? `₹${Number(product.price).toLocaleString('en-IN')}` : 'Price on request';
+  const waText = encodeURIComponent(
+    `Hi Minute Materials, I want to order ${product.name} (SKU: ${product.sku || product.id}). Please confirm stock & delivery ETA.`
+  );
+  const stockText = product.stockStatus === 'out_of_stock' ? 'Out of Stock' : 'In Stock — Ready for Express Dispatch';
+
+  return `<main data-seo-fallback="true" style="max-width:960px;margin:0 auto;padding:24px;font-family:system-ui,-apple-system,sans-serif;color:#0f172a">
+  <nav aria-label="Breadcrumb" style="font-size:13px;margin-bottom:16px">
+    <a href="/">Home</a> &rsaquo; <a href="/?category=${catId}">${escapeHtmlText(categoryName)}</a> &rsaquo; <span>${escapeHtmlText(product.name)}</span>
+  </nav>
+  <article>
+    <img src="${escapeAttr(imgUrl)}" alt="${escapeAttr(product.name)}" width="360" height="360" style="max-width:100%;height:auto;border-radius:12px;border:1px solid #e2e8f0" />
+    <h1 style="font-size:26px;font-weight:800;margin:16px 0 8px">${escapeHtmlText(product.name)}</h1>
+    <p style="font-size:14px;color:#475569;margin:0 0 8px">
+      ${product.brand ? `Brand: <strong>${escapeHtmlText(product.brand)}</strong> · ` : ''}SKU: ${escapeHtmlText(product.sku || product.id)} · ${escapeHtmlText(stockText)}
+    </p>
+    <p style="font-size:22px;font-weight:900;color:#b45309;margin:8px 0 12px">${escapeHtmlText(priceText)}${product.unit ? ` / ${escapeHtmlText(product.unit)}` : ''}</p>
+    <p style="font-size:15px;line-height:1.6;color:#334155;margin:0 0 16px">${escapeHtmlText(desc)}</p>
+    <p style="font-size:13px;color:#475569;margin:0 0 16px">
+      15–30 min express delivery near Chinthalkunta / LB Nagar (Vanasthalipuram, Hastinapuram, Nagole, Kothapet, Dilsukhnagar, Mansoorabad, Hayathnagar, Uppal). Same-day bulk orders across all of Hyderabad. No login · ₹0 advance.
+    </p>
+    <div style="display:flex;gap:12px;flex-wrap:wrap">
+      <a href="${CANONICAL_NAP.whatsappUrl}?text=${waText}" rel="noopener noreferrer" style="background:#059669;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:700">Order on WhatsApp</a>
+      <a href="tel:${CANONICAL_NAP.phoneE164}" style="background:#0f172a;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:700">Call ${escapeHtmlText(CANONICAL_NAP.phoneDisplay)}</a>
+      <a href="${escapeAttr(canonicalUrl)}" style="color:#475569;padding:10px 0;text-decoration:underline">${escapeHtmlText(product.name)}</a>
+    </div>
+  </article>
+</main>`;
+}
+
+export function getProductPrerenderEntries(): ProductPrerenderEntry[] {
+  const allProducts = buildCompiledInitialProducts();
+  const inStock = allProducts.filter((p) => p && p.id && p.stockStatus !== 'out_of_stock');
+  const groups = groupProductsByBaseName(inStock);
+  const seenPaths = new Set<string>();
+  const entries: ProductPrerenderEntry[] = [];
+
+  for (const grp of groups) {
+    const canonicalProd =
+      grp.variants.find((v) => Number(v.price) > 0 && v.stockStatus !== 'out_of_stock') ||
+      grp.variants[0];
+    if (!canonicalProd) continue;
+    const routePath = getCanonicalProductPath(canonicalProd);
+    if (seenPaths.has(routePath)) continue;
+    seenPaths.add(routePath);
+
+    const meta = buildProductSeoMetadata(canonicalProd, canonicalProd, ADMIN_CATEGORIES);
+    const productJsonLd = buildProductDetailJsonLd(canonicalProd, meta.canonicalUrl);
+    entries.push({
+      routePath,
+      title: meta.title,
+      description: meta.description,
+      canonicalUrl: meta.canonicalUrl,
+      ogImage: meta.ogImage,
+      robots: DEFAULT_ROBOTS,
+      productJsonLd,
+      appHtml: buildProductFallbackHtml(canonicalProd, meta.canonicalUrl),
+    });
+  }
+
+  return entries;
 }
 
 export function renderRoute(url: string): SsrRenderResult {
@@ -489,9 +342,6 @@ export function renderRoute(url: string): SsrRenderResult {
   let ogImage = `${SITE_URL}/og-banner.jpg`;
 
   const isScannerRoute = /^\/scanner\/?$/i.test(pathname);
-  const landingSlug = resolveSeoLandingFromPath(pathname);
-  const locationSlug = resolveLocationFromPath(pathname);
-  const zoneSlug = resolveDeliveryZoneFromPath(pathname);
   const prodMatch = pathname.match(/^\/product\/([^/?#]+)/i);
   const isProductsSeoRoute = /^\/products\/[^/?#]+\/[^/?#]+\/?$/i.test(pathname);
 
@@ -501,36 +351,6 @@ export function renderRoute(url: string): SsrRenderResult {
     canonicalUrl = `${SITE_URL}/scanner`;
     robots = 'noindex, nofollow';
     productJsonLd = '{}';
-  } else if (landingSlug) {
-    const landingMeta = getSeoLandingMeta(landingSlug);
-    if (landingMeta) {
-      title = landingMeta.title;
-      description = landingMeta.description;
-      canonicalUrl = `${SITE_URL}${landingMeta.canonicalPath}`;
-      robots = landingMeta.robots || DEFAULT_ROBOTS;
-    }
-    productJsonLd = buildSeoLandingJsonLd(landingSlug, allProducts);
-  } else if (locationSlug) {
-    const loc = getLocationBySlug(locationSlug);
-    if (loc) {
-      title = `Plumbing, Electrical & Hardware in ${loc.name}, Hyderabad | Minute Materials`;
-      description =
-        loc.tier === 1
-          ? `Express 15–30 min delivery of Ashirvad pipes, Polycab wires, Anchor switches & hardware in ${loc.name}, Hyderabad (${loc.distanceFromHub} from LB Nagar hub). Zero-login WhatsApp ordering (${CANONICAL_NAP.phoneDisplay}).`
-          : `Same-day bulk plumbing, electrical & hardware supply in ${loc.name}, Hyderabad for builders, contractors & apartments. Ashirvad, Sudhakar, Polycab & Anchor stock via WhatsApp (${CANONICAL_NAP.phoneDisplay}).`;
-      canonicalUrl = `${SITE_URL}/locations/${loc.slug}`;
-      robots = DEFAULT_ROBOTS;
-    }
-    productJsonLd = buildLocationJsonLd(locationSlug);
-  } else if (zoneSlug) {
-    const zoneMeta = getDeliveryZoneMeta(zoneSlug);
-    if (zoneMeta) {
-      title = zoneMeta.title;
-      description = zoneMeta.description;
-      canonicalUrl = `${SITE_URL}${zoneMeta.canonicalPath}`;
-      robots = zoneMeta.robots || DEFAULT_ROBOTS;
-    }
-    productJsonLd = buildDeliveryZoneJsonLd(zoneSlug);
   } else if ((prodMatch && prodMatch[1]) || isProductsSeoRoute) {
     let product: Product | null = null;
     if (prodMatch && prodMatch[1]) {
@@ -553,11 +373,7 @@ export function renderRoute(url: string): SsrRenderResult {
       productJsonLd = buildProductDetailJsonLd(product, canonicalUrl);
     } else {
       robots = NOINDEX_FOLLOW_ROBOTS;
-      productJsonLd = buildItemListJsonLd(
-        allProducts,
-        'Minute Materials Express Catalog',
-        `${SITE_URL}/`
-      );
+      productJsonLd = buildHomeGraphJsonLd(allProducts);
     }
   } else {
     const pageId = resolvePageFromPath(pathname);
@@ -572,18 +388,12 @@ export function renderRoute(url: string): SsrRenderResult {
       );
       productJsonLd = catSeo.isEmpty
         ? '{}'
-        : buildItemListJsonLd(
+        : buildCategoryGraphJsonLd(
             catProducts,
+            categoryParam,
             `${getCategoryDisplayName(categoryParam, ADMIN_CATEGORIES)} Materials — Minute Materials`,
             canonicalUrl,
-            [
-              { name: 'Home', item: `${SITE_URL}/` },
-              { name: 'Categories', item: `${SITE_URL}/categories` },
-              {
-                name: getCategoryDisplayName(categoryParam, ADMIN_CATEGORIES),
-                item: canonicalUrl,
-              },
-            ]
+            catSeo.faqs
           );
     } else if (pageId === 'faqs') {
       const meta = ROUTE_META.faqs;
@@ -596,11 +406,7 @@ export function renderRoute(url: string): SsrRenderResult {
       title = meta.title;
       description = meta.description;
       canonicalUrl = `${SITE_URL}${meta.canonicalPath}`;
-      productJsonLd = buildItemListJsonLd(
-        allProducts,
-        'Minute Materials Express Plumbing, Electrical & Hardware Catalog',
-        `${SITE_URL}/`
-      );
+      productJsonLd = buildHomeGraphJsonLd(allProducts);
     }
   }
 

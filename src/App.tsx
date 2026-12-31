@@ -15,9 +15,6 @@ import { DeliveryAreasModal } from './components/DeliveryAreasModal';
 import { CompanyPages, CompanyPageId } from './components/CompanyPages';
 import { ProductDetailPage } from './components/ProductDetailPage';
 import { HomeAeoGeoGuide } from './components/HomeAeoGeoGuide';
-import { DeliveryZonePage } from './components/DeliveryZonePage';
-import { SeoLandingPage } from './components/SeoLandingPage';
-import { LocationPage } from './components/LocationPage';
 import { ScannerPage } from './components/ScannerPage';
 import { registerWebMcpTools } from './utils/webmcp';
 import { initGlobalClickFeedback } from './utils/clickFeedback';
@@ -28,22 +25,13 @@ import {
   PAGE_PATHS,
   SITE_URL,
   getCategorySeoInfo,
-  getDeliveryZoneMeta,
-  getSeoLandingMeta,
   resolvePageFromPath,
 } from './utils/seoMeta';
-import { getDeliveryZoneBySlug, resolveDeliveryZoneFromPath } from './data/deliveryZones';
-import { getLocationBySlug, resolveLocationFromPath } from './data/locations';
 import {
   buildProductSeoMetadata,
   findProductFromSeoPath,
   getCanonicalProductPath,
 } from './utils/productSeo';
-import {
-  getSeoLandingBySlug,
-  resolveSeoLandingFromPath,
-  type SeoLandingSlug,
-} from './data/seoLandingPages';
 
 import { Product, CartItem, Booking, StoreSettings, CategoryConfig, VisualSearchAttachments } from './types';
 import { generateDirectWhatsAppChatUrl, openDirectWhatsAppChat } from './utils/whatsapp';
@@ -89,6 +77,10 @@ function isScannerPath(pathname: string): boolean {
 
 function resolveCategoryFromUrl(urlOrSearch?: string): string {
   if (!urlOrSearch) return 'all';
+  const cleanPath = urlOrSearch.split('?')[0].split('#')[0].toLowerCase().replace(/\/+$/, '');
+  if (cleanPath === '/plumbing-materials-lb-nagar') return 'plumbing';
+  if (cleanPath === '/electrical-materials-lb-nagar') return 'electrical';
+  if (cleanPath === '/hardware-supplies-lb-nagar') return 'tools';
   const queryPart = urlOrSearch.includes('?') ? urlOrSearch.split('?')[1].split('#')[0] : urlOrSearch;
   try {
     const params = new URLSearchParams(queryPart);
@@ -220,15 +212,6 @@ export default function App({ initialPath }: AppProps = {}) {
       isProductSeoPath(resolvedBootPathname) &&
       !resolveProductIdFromPath(resolvedBootPathname, buildCompiledInitialProducts())
   );
-  const [activeDeliveryZoneSlug, setActiveDeliveryZoneSlug] = useState<string | null>(() =>
-    resolveDeliveryZoneFromPath(resolvedBootPathname)
-  );
-  const [activeLocationSlug, setActiveLocationSlug] = useState<string | null>(() =>
-    resolveLocationFromPath(resolvedBootPathname)
-  );
-  const [activeLandingSlug, setActiveLandingSlug] = useState<SeoLandingSlug | null>(() =>
-    resolveSeoLandingFromPath(resolvedBootPathname)
-  );
   const [adminInitialEditProduct, setAdminInitialEditProduct] = useState<Product | null>(null);
   const [activePage, setActivePage] = useState<CompanyPageId>(() =>
     resolvePageFromPath(resolvedBootPathname)
@@ -239,9 +222,6 @@ export default function App({ initialPath }: AppProps = {}) {
 
   const handleOpenProductDetail = (targetProduct: Product) => {
     if (!targetProduct || !targetProduct.id) return;
-    setActiveDeliveryZoneSlug(null);
-    setActiveLocationSlug(null);
-    setActiveLandingSlug(null);
     setHasMissingProductUrl(false);
     setSelectedProductId(targetProduct.id);
     setActivePage('home');
@@ -257,76 +237,54 @@ export default function App({ initialPath }: AppProps = {}) {
     }
   };
 
-  const handleNavigateDeliveryZone = (slug: string) => {
+  const handleNavigateCategory = (
+    catId: string,
+    sub = 'all',
+    searchQuery = '',
+    scrollBehavior: 'none' | 'top' | 'catalog' = 'none'
+  ) => {
+    const normalizedCat = (catId || 'all').trim().toLowerCase() || 'all';
     setSelectedProductId(null);
     setHasMissingProductUrl(false);
-    setActiveLocationSlug(null);
-    setActiveLandingSlug(null);
     setActivePage('home');
-    setActiveDeliveryZoneSlug(slug);
+    setActiveCategory(normalizedCat);
+    setActiveSubcategory(sub || 'all');
+    if (searchQuery !== undefined) {
+      setSearchTerm(searchQuery);
+    }
     if (isAdmin) {
       setIsAdmin(false);
     }
     if (typeof window !== 'undefined') {
-      const targetUrl = `/delivery/${slug}`;
-      if (window.location.pathname !== targetUrl) {
+      const targetUrl =
+        normalizedCat === 'all' ? '/' : `/?category=${encodeURIComponent(normalizedCat)}`;
+      const currentUrl = `${window.location.pathname}${window.location.search}`;
+      if (currentUrl !== targetUrl) {
         window.history.pushState(null, '', targetUrl);
       }
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-  };
-
-  const handleNavigateLocation = (slug: string) => {
-    setSelectedProductId(null);
-    setHasMissingProductUrl(false);
-    setActiveDeliveryZoneSlug(null);
-    setActiveLandingSlug(null);
-    setActivePage('home');
-    setActiveLocationSlug(slug);
-    if (isAdmin) {
-      setIsAdmin(false);
-    }
-    if (typeof window !== 'undefined') {
-      const targetUrl = `/locations/${slug}`;
-      if (window.location.pathname !== targetUrl) {
-        window.history.pushState(null, '', targetUrl);
+      if (scrollBehavior === 'top') {
+        setTimeout(() => {
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }, 60);
+      } else if (scrollBehavior === 'catalog') {
+        setTimeout(() => {
+          document.getElementById('product-catalog')?.scrollIntoView({ behavior: 'smooth' });
+        }, 60);
       }
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-  };
-
-  const handleNavigateLandingPage = (slug: SeoLandingSlug) => {
-    setSelectedProductId(null);
-    setHasMissingProductUrl(false);
-    setActiveDeliveryZoneSlug(null);
-    setActiveLocationSlug(null);
-    setActivePage('home');
-    setActiveLandingSlug(slug);
-    if (isAdmin) {
-      setIsAdmin(false);
-    }
-    if (typeof window !== 'undefined') {
-      const targetUrl = `/${slug}`;
-      if (window.location.pathname !== targetUrl) {
-        window.history.pushState(null, '', targetUrl);
-      }
-      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   };
 
   const handleNavigatePage = (page: CompanyPageId, skipScroll = false) => {
     setSelectedProductId(null);
     setHasMissingProductUrl(false);
-    setActiveDeliveryZoneSlug(null);
-    setActiveLocationSlug(null);
-    setActiveLandingSlug(null);
     setActivePage(page);
     if (isAdmin) {
       setIsAdmin(false);
     }
     if (typeof window !== 'undefined') {
       const targetPath = PAGE_PATHS[page];
-      if (window.location.pathname !== targetPath) {
+      const currentUrl = `${window.location.pathname}${window.location.search}`;
+      if (currentUrl !== targetPath) {
         window.history.pushState(null, '', targetPath);
       }
       if (!skipScroll) {
@@ -335,18 +293,16 @@ export default function App({ initialPath }: AppProps = {}) {
     }
   };
 
-  // Check URL route for /admin, /delivery/:area, /product/:id, and Company subpages
+  // Check URL route for /admin, /products/:cat/:slug, /product/:id, /?category=..., and Company subpages
   useEffect(() => {
     const syncRouteFromUrl = () => {
       const path = window.location.pathname.toLowerCase();
+      const cleanPath = path.replace(/\/+$/, '') || '/';
       const hash = window.location.hash.toLowerCase();
       const search = window.location.search.toLowerCase();
-      
+
       if (isScannerPath(window.location.pathname)) {
         setIsScannerRoute(true);
-        setActiveDeliveryZoneSlug(null);
-        setActiveLocationSlug(null);
-        setActiveLandingSlug(null);
         setSelectedProductId(null);
         setHasMissingProductUrl(false);
         setActivePage('home');
@@ -366,44 +322,63 @@ export default function App({ initialPath }: AppProps = {}) {
         return;
       }
 
-      const landingSlug = resolveSeoLandingFromPath(window.location.pathname);
-      if (landingSlug) {
-        setActiveLandingSlug(landingSlug);
-        setActiveLocationSlug(null);
-        setActiveDeliveryZoneSlug(null);
+      // Map any legacy separate landing/location/delivery URLs cleanly into existing homepage content
+      if (cleanPath === '/plumbing-materials-lb-nagar') {
+        setActiveCategory('plumbing');
+        setActiveSubcategory('all');
         setSelectedProductId(null);
         setHasMissingProductUrl(false);
         setActivePage('home');
+        window.history.replaceState(null, '', '/?category=plumbing');
         return;
       }
-
-      const locSlug = resolveLocationFromPath(window.location.pathname);
-      if (locSlug) {
-        setActiveLocationSlug(locSlug);
-        setActiveLandingSlug(null);
-        setActiveDeliveryZoneSlug(null);
+      if (cleanPath === '/electrical-materials-lb-nagar') {
+        setActiveCategory('electrical');
+        setActiveSubcategory('all');
         setSelectedProductId(null);
         setHasMissingProductUrl(false);
         setActivePage('home');
+        window.history.replaceState(null, '', '/?category=electrical');
         return;
       }
-
-      const zoneSlug = resolveDeliveryZoneFromPath(window.location.pathname);
-      if (zoneSlug) {
-        setActiveLandingSlug(null);
-        setActiveLocationSlug(null);
-        setActiveDeliveryZoneSlug(zoneSlug);
+      if (cleanPath === '/hardware-supplies-lb-nagar') {
+        setActiveCategory('tools');
+        setActiveSubcategory('all');
         setSelectedProductId(null);
         setHasMissingProductUrl(false);
         setActivePage('home');
+        window.history.replaceState(null, '', '/?category=tools');
+        return;
+      }
+      if (
+        cleanPath === '/bulk-orders-hyderabad' ||
+        cleanPath === '/plumbers-electricians-lb-nagar' ||
+        cleanPath.startsWith('/locations/')
+      ) {
+        setSelectedProductId(null);
+        setHasMissingProductUrl(false);
+        setActivePage('home');
+        setActiveCategory('all');
+        window.history.replaceState(null, '', '/#bulk-orders-hyderabad');
+        setTimeout(() => {
+          document.getElementById('bulk-orders-hyderabad')?.scrollIntoView({ behavior: 'smooth' });
+        }, 80);
+        return;
+      }
+      if (cleanPath.startsWith('/delivery/')) {
+        setSelectedProductId(null);
+        setHasMissingProductUrl(false);
+        setActivePage('home');
+        setActiveCategory('all');
+        window.history.replaceState(null, '', '/#express-delivery-areas');
+        setTimeout(() => {
+          document.getElementById('express-delivery-areas')?.scrollIntoView({ behavior: 'smooth' });
+        }, 80);
         return;
       }
 
       const prodId = resolveProductIdFromPath(window.location.pathname, productsRef.current);
       if (prodId) {
-        setActiveLandingSlug(null);
-        setActiveLocationSlug(null);
-        setActiveDeliveryZoneSlug(null);
         setSelectedProductId(prodId);
         setHasMissingProductUrl(false);
         setActivePage('home');
@@ -411,9 +386,6 @@ export default function App({ initialPath }: AppProps = {}) {
       }
 
       if (isProductSeoPath(window.location.pathname)) {
-        setActiveLandingSlug(null);
-        setActiveLocationSlug(null);
-        setActiveDeliveryZoneSlug(null);
         setSelectedProductId(null);
         setHasMissingProductUrl(true);
         setActivePage('home');
@@ -428,11 +400,10 @@ export default function App({ initialPath }: AppProps = {}) {
       }
       if (catParam !== null && catParam.trim()) {
         setActiveCategory(catParam.trim().toLowerCase());
+      } else if (resolvePageFromPath(window.location.pathname) === 'home') {
+        setActiveCategory('all');
       }
 
-      setActiveLandingSlug(null);
-      setActiveLocationSlug(null);
-      setActiveDeliveryZoneSlug(null);
       setSelectedProductId(null);
       setHasMissingProductUrl(false);
       setActivePage(resolvePageFromPath(window.location.pathname));
@@ -465,9 +436,7 @@ export default function App({ initialPath }: AppProps = {}) {
         handleNavigatePage(page);
       },
       onSelectCategory: (cat) => {
-        setActiveCategory(cat);
-        setActiveSubcategory('all');
-        handleNavigatePage('home', true);
+        handleNavigateCategory(cat, 'all', '', 'none');
       },
       getCatalogSnapshot: () =>
         productsRef.current.map((p) => ({
@@ -995,18 +964,6 @@ export default function App({ initialPath }: AppProps = {}) {
 
   const cartTotalItems = cart.reduce((sum, item) => sum + (item?.quantity || 0), 0);
 
-  const activeDeliveryZone = activeDeliveryZoneSlug
-    ? getDeliveryZoneBySlug(activeDeliveryZoneSlug) || null
-    : null;
-
-  const activeLocation = activeLocationSlug
-    ? getLocationBySlug(activeLocationSlug) || null
-    : null;
-
-  const activeLandingPage = activeLandingSlug
-    ? getSeoLandingBySlug(activeLandingSlug) || null
-    : null;
-
   const selectedProduct = selectedProductId
     ? products.find((p) => p.id === selectedProductId) || null
     : null;
@@ -1031,37 +988,17 @@ export default function App({ initialPath }: AppProps = {}) {
 
   const activeCategorySeo =
     !selectedProduct &&
-    !activeDeliveryZone &&
-    !activeLocation &&
-    !activeLandingPage &&
     activePage === 'home' &&
     activeCategory !== 'all'
       ? getCategorySeoInfo(activeCategory, categories, products)
       : null;
 
-  const zoneMeta = activeDeliveryZone ? getDeliveryZoneMeta(activeDeliveryZone.slug) : null;
-  const landingMeta = activeLandingPage ? getSeoLandingMeta(activeLandingPage.slug) : null;
   const routeMeta = ROUTE_META[activePage] || ROUTE_META.home;
-
-  const locationTitle = activeLocation
-    ? `Plumbing, Electrical & Hardware in ${activeLocation.name}, Hyderabad | Minute Materials`
-    : null;
-  const locationDescription = activeLocation
-    ? activeLocation.tier === 1
-      ? `Express 15–30 min delivery of Ashirvad pipes, Polycab wires, Anchor switches & hardware in ${activeLocation.name}, Hyderabad (${activeLocation.distanceFromHub} from LB Nagar hub). Zero-login WhatsApp ordering (+91 83328 69926).`
-      : `Same-day bulk plumbing, electrical & hardware supply in ${activeLocation.name}, Hyderabad for builders, contractors & apartments. Ashirvad, Sudhakar, Polycab & Anchor stock via WhatsApp (+91 83328 69926).`
-    : null;
 
   const pageTitle = isScannerRoute
     ? 'Minute Materials — Quick Links'
     : productSeoMeta
     ? productSeoMeta.title
-    : landingMeta
-    ? landingMeta.title
-    : locationTitle
-    ? locationTitle
-    : zoneMeta
-    ? zoneMeta.title
     : activeCategorySeo
     ? activeCategorySeo.title
     : routeMeta.title;
@@ -1070,12 +1007,6 @@ export default function App({ initialPath }: AppProps = {}) {
     ? 'Connect with Minute Materials on WhatsApp, Instagram, or visit minutematerials.online.'
     : productSeoMeta
     ? productSeoMeta.description
-    : landingMeta
-    ? landingMeta.description
-    : locationDescription
-    ? locationDescription
-    : zoneMeta
-    ? zoneMeta.description
     : activeCategorySeo
     ? activeCategorySeo.description
     : routeMeta.description;
@@ -1084,12 +1015,6 @@ export default function App({ initialPath }: AppProps = {}) {
     ? `${SITE_URL}/scanner`
     : productSeoMeta
     ? productSeoMeta.canonicalUrl
-    : landingMeta
-    ? `${SITE_URL}${landingMeta.canonicalPath}`
-    : activeLocation
-    ? `${SITE_URL}/locations/${activeLocation.slug}`
-    : zoneMeta
-    ? `${SITE_URL}${zoneMeta.canonicalPath}`
     : activeCategorySeo
     ? `${SITE_URL}${activeCategorySeo.canonicalPath}`
     : `${SITE_URL}${routeMeta.canonicalPath}`;
@@ -1159,10 +1084,7 @@ export default function App({ initialPath }: AppProps = {}) {
           setSearchTerm={handleSearchSubmit}
           activeCategory={activeCategory}
           setActiveCategory={(cat) => {
-            setActiveCategory(cat);
-            if (selectedProductId) {
-              handleNavigatePage('home', true);
-            }
+            handleNavigateCategory(cat, 'all', '', 'none');
           }}
           showPinModal={showAdminPinModal}
           setShowPinModal={setShowAdminPinModal}
@@ -1176,25 +1098,10 @@ export default function App({ initialPath }: AppProps = {}) {
           categories={categories}
           onSelectProduct={handleOpenProductDetail}
           onSelectCategory={(catId, sub) => {
-            setActiveCategory(catId);
-            setActiveSubcategory(sub || 'all');
-            setSearchTerm('');
-            const wasSubpage = Boolean(
-              selectedProductId ||
-                activePage !== 'home' ||
-                activeLandingSlug ||
-                activeLocationSlug ||
-                activeDeliveryZoneSlug
-            );
-            handleNavigatePage('home', true);
-              if (wasSubpage) {
-                setTimeout(() => {
-                  document.getElementById('product-catalog')?.scrollIntoView({ behavior: 'smooth' });
-                }, 60);
-              }
-            }}
-            onNavigateLandingPage={handleNavigateLandingPage}
-          />
+            const wasSubpage = Boolean(selectedProductId || activePage !== 'home');
+            handleNavigateCategory(catId, sub || 'all', '', wasSubpage ? 'catalog' : 'none');
+          }}
+        />
 
         {/* ADMIN DASHBOARD VIEW (If Admin Active) */}
         {isAdmin ? (
@@ -1221,12 +1128,8 @@ export default function App({ initialPath }: AppProps = {}) {
               if (typeof window !== 'undefined') {
                 const restorePath = selectedProduct
                   ? getCanonicalProductPath(selectedProduct)
-                  : activeLocation
-                  ? `/locations/${activeLocation.slug}`
-                  : activeLandingPage
-                  ? `/${activeLandingPage.slug}`
-                  : activeDeliveryZone
-                  ? `/delivery/${activeDeliveryZone.slug}`
+                  : activePage === 'home' && activeCategory !== 'all'
+                  ? `/?category=${encodeURIComponent(activeCategory)}`
                   : PAGE_PATHS[activePage];
                 window.history.replaceState(null, '', restorePath);
               }
@@ -1245,12 +1148,8 @@ export default function App({ initialPath }: AppProps = {}) {
               onOpenCart={() => setIsCartOpen(true)}
               onOpenWhatsAppForProduct={handleOpenWhatsAppForProduct}
               onSelectProduct={handleOpenProductDetail}
-              onNavigateLocation={handleNavigateLocation}
-              onNavigateLandingPage={handleNavigateLandingPage}
               onBackToCatalog={(cat, sub) => {
-                if (cat) setActiveCategory(cat);
-                setActiveSubcategory(sub || 'all');
-                handleNavigatePage('home');
+                handleNavigateCategory(cat || 'all', sub || 'all', '', 'top');
               }}
               onNavigateHome={() => {
                 setActiveCategory('all');
@@ -1265,73 +1164,13 @@ export default function App({ initialPath }: AppProps = {}) {
               }}
             />
           </main>
-        ) : activeLandingPage ? (
-          <main id="main-content" key={`landing-${activeLandingPage.slug}`} className="animate-view-enter">
-            <SeoLandingPage
-              page={activeLandingPage}
-              onNavigateHome={() => handleNavigatePage('home')}
-              onNavigateLandingPage={handleNavigateLandingPage}
-              onSelectCatalogCategory={(cat) => {
-                setActiveCategory(cat);
-                setActiveSubcategory('all');
-                setSearchTerm('');
-                handleNavigatePage('home', true);
-                setTimeout(() => {
-                  document.getElementById('product-catalog')?.scrollIntoView({ behavior: 'smooth' });
-                }, 60);
-              }}
-              onOpenSlipModal={() => setActiveBookingModal('image_upload')}
-              onOpenTechnicianModal={() => setActiveBookingModal('technician_booking')}
-            />
-          </main>
-        ) : activeLocation ? (
-          <main id="main-content" key={`loc-${activeLocation.slug}`} className="animate-view-enter">
-            <LocationPage
-              location={activeLocation}
-              onNavigateHome={() => handleNavigatePage('home')}
-              onNavigateLocation={handleNavigateLocation}
-              onNavigateLandingPage={handleNavigateLandingPage}
-              onSelectCatalogCategory={(cat) => {
-                setActiveCategory(cat);
-                setActiveSubcategory('all');
-                setSearchTerm('');
-                handleNavigatePage('home', true);
-                setTimeout(() => {
-                  document.getElementById('product-catalog')?.scrollIntoView({ behavior: 'smooth' });
-                }, 60);
-              }}
-              onOpenSlipModal={() => setActiveBookingModal('image_upload')}
-            />
-          </main>
-        ) : activeDeliveryZone ? (
-          <main id="main-content" key={`zone-${activeDeliveryZone.slug}`} className="animate-view-enter">
-            <DeliveryZonePage
-              zone={activeDeliveryZone}
-              onNavigateHome={() => handleNavigatePage('home')}
-              onNavigateZone={handleNavigateDeliveryZone}
-              onSelectCatalogCategory={(cat, query = '') => {
-                setActiveCategory(cat);
-                setActiveSubcategory('all');
-                setSearchTerm(query);
-                handleNavigatePage('home');
-              }}
-              onOpenSlipModal={() => setActiveBookingModal('image_upload')}
-            />
-          </main>
         ) : activePage !== 'home' ? (
           <main id="main-content" key={`page-${activePage}`} className="animate-view-enter">
             <CompanyPages
               activePage={activePage}
               onNavigatePage={handleNavigatePage}
-              onNavigateLandingPage={handleNavigateLandingPage}
               onSelectCatalogCategory={(cat, query = '', sub = 'all') => {
-                setActiveCategory(cat);
-                setActiveSubcategory(sub || 'all');
-                setSearchTerm(query);
-                handleNavigatePage('home', true);
-                setTimeout(() => {
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
-                }, 60);
+                handleNavigateCategory(cat, sub || 'all', query, 'top');
               }}
               onOpenBookingMode={handleOpenBookingMode}
               onOpenLocationModal={() => setIsLocationModalOpen(true)}
@@ -1345,7 +1184,7 @@ export default function App({ initialPath }: AppProps = {}) {
             {/* Hero Banner (shown on All Materials home view; active category renders its own visible H1 + intro) */}
             {activeCategory === 'all' && (
               <div className="animate-view-enter">
-                <HeroBanner onNavigateLandingPage={handleNavigateLandingPage} />
+                <HeroBanner />
               </div>
             )}
 
@@ -1362,7 +1201,7 @@ export default function App({ initialPath }: AppProps = {}) {
               searchTerm={searchTerm}
               setSearchTerm={setSearchTerm}
               activeCategory={activeCategory}
-              setActiveCategory={setActiveCategory}
+              setActiveCategory={(cat) => handleNavigateCategory(cat, 'all', '', 'none')}
               activeSubcategory={activeSubcategory}
               setActiveSubcategory={setActiveSubcategory}
               isAdmin={isAdmin}
@@ -1374,16 +1213,12 @@ export default function App({ initialPath }: AppProps = {}) {
               onSelectProduct={handleOpenProductDetail}
             />
 
-            {/* AEO / GEO / Voice-Ready Buying Guide, Comparison Table & Zone Links */}
+            {/* AEO / GEO / Voice-Ready Buying Guide, Bulk Orders & Express Areas */}
             <HomeAeoGeoGuide
               onNavigatePage={handleNavigatePage}
-              onNavigateZone={handleNavigateDeliveryZone}
-              onNavigateLocation={handleNavigateLocation}
+              onOpenSlipModal={() => setActiveBookingModal('image_upload')}
               onSelectCategory={(cat) => {
-                setActiveCategory(cat);
-                setActiveSubcategory('all');
-                setSearchTerm('');
-                document.getElementById('catalog')?.scrollIntoView({ behavior: 'smooth' });
+                handleNavigateCategory(cat, 'all', '', 'catalog');
               }}
             />
           </main>
@@ -1393,17 +1228,8 @@ export default function App({ initialPath }: AppProps = {}) {
       {/* Comprehensive Custom Jobsite Footer */}
       <Footer
         categories={categories}
-        onNavigateZone={handleNavigateDeliveryZone}
-        onNavigateLandingPage={handleNavigateLandingPage}
         onSelectCategory={(cat) => {
-          const normalized = cat.toLowerCase();
-          setActiveCategory(normalized);
-          setActiveSubcategory('all');
-          setSearchTerm('');
-          handleNavigatePage('home', true);
-          setTimeout(() => {
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-          }, 60);
+          handleNavigateCategory(cat.toLowerCase(), 'all', '', 'top');
         }}
         onNavigatePage={handleNavigatePage}
         activePage={activePage}

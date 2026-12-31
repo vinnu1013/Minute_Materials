@@ -46,7 +46,6 @@ import {
   getCanonicalProductPath,
 } from '../utils/productSeo';
 import { TIER_1_LOCATIONS } from '../data/locations';
-import type { SeoLandingSlug } from '../data/seoLandingPages';
 
 interface ProductDetailPageProps {
   product: Product;
@@ -61,8 +60,6 @@ interface ProductDetailPageProps {
   onSelectProduct: (product: Product) => void;
   onBackToCatalog: (category?: string, subcategory?: string) => void;
   onNavigateHome: () => void;
-  onNavigateLocation?: (slug: string) => void;
-  onNavigateLandingPage?: (slug: SeoLandingSlug) => void;
   isAdmin?: boolean;
   onEditProductInAdmin?: (product: Product) => void;
 }
@@ -98,8 +95,6 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
   onSelectProduct,
   onBackToCatalog,
   onNavigateHome,
-  onNavigateLocation,
-  onNavigateLandingPage,
   isAdmin = false,
   onEditProductInAdmin,
 }) => {
@@ -1600,11 +1595,11 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
         {(() => {
           const semantic = buildProductSemanticInfo(activeVariant, categories);
           const catLower = (activeVariant.category || '').toLowerCase();
-          const catLandingSlug: SeoLandingSlug = catLower.includes('plumb')
-            ? 'plumbing-materials-lb-nagar'
+          const catCatalogId = catLower.includes('plumb')
+            ? 'plumbing'
             : catLower.includes('electr')
-            ? 'electrical-materials-lb-nagar'
-            : 'hardware-supplies-lb-nagar';
+            ? 'electrical'
+            : catLower || 'tools';
           return (
             <section
               aria-label="Product trade terms, applications and FAQs"
@@ -1645,25 +1640,26 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                   </ul>
                   <div className="pt-2 border-t border-slate-100 flex flex-wrap gap-2 text-[11px] font-bold">
                     <a
-                      href={`/${catLandingSlug}`}
+                      href={`/?category=${encodeURIComponent(catCatalogId)}`}
                       onClick={(e) => {
-                        if (onNavigateLandingPage) {
-                          e.preventDefault();
-                          onNavigateLandingPage(catLandingSlug);
-                        }
+                        e.preventDefault();
+                        onBackToCatalog(catCatalogId);
                       }}
                       className="text-amber-700 hover:text-amber-800 underline underline-offset-2"
                     >
-                      All {categoryName} in LB Nagar
+                      All {categoryName} Materials
                     </a>
                     <span className="text-slate-300">·</span>
                     <a
-                      href="/bulk-orders-hyderabad"
+                      href="/#bulk-orders-hyderabad"
                       onClick={(e) => {
-                        if (onNavigateLandingPage) {
-                          e.preventDefault();
-                          onNavigateLandingPage('bulk-orders-hyderabad');
-                        }
+                        e.preventDefault();
+                        onNavigateHome();
+                        setTimeout(() => {
+                          document
+                            .getElementById('bulk-orders-hyderabad')
+                            ?.scrollIntoView({ behavior: 'smooth' });
+                        }, 80);
                       }}
                       className="text-amber-700 hover:text-amber-800 underline underline-offset-2"
                     >
@@ -1693,14 +1689,12 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                   {TIER_1_LOCATIONS.slice(0, 8).map((loc) => (
                     <a
                       key={loc.slug}
-                      href={`/locations/${loc.slug}`}
-                      onClick={(e) => {
-                        if (onNavigateLocation) {
-                          e.preventDefault();
-                          onNavigateLocation(loc.slug);
-                        }
-                      }}
-                      className="px-2 py-0.5 rounded bg-slate-50 hover:bg-amber-50 border border-slate-200 text-slate-700 hover:text-amber-800 font-semibold transition"
+                      href={`${CANONICAL_NAP.whatsappUrl}?text=${encodeURIComponent(
+                        `Hi Minute Materials, please confirm 15–30 min delivery availability for ${activeVariant.name} in ${loc.name}, Hyderabad.`
+                      )}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="px-2 py-0.5 rounded bg-slate-50 hover:bg-emerald-50 border border-slate-200 hover:border-emerald-300 text-slate-700 hover:text-emerald-800 font-semibold transition"
                     >
                       {loc.name}
                     </a>

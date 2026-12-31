@@ -7,13 +7,8 @@ const rootDir = process.cwd();
 const distDir = path.join(rootDir, 'dist');
 const ssrOutDir = path.join(rootDir, 'dist-ssr');
 
-const ROUTES_TO_PRERENDER = [
+const STATIC_ROUTES = [
   '/',
-  '/plumbing-materials-lb-nagar',
-  '/electrical-materials-lb-nagar',
-  '/hardware-supplies-lb-nagar',
-  '/plumbers-electricians-lb-nagar',
-  '/bulk-orders-hyderabad',
   '/about',
   '/categories',
   '/blog',
@@ -21,12 +16,6 @@ const ROUTES_TO_PRERENDER = [
   '/contact',
   '/privacy-policy',
   '/terms',
-  '/delivery/lb-nagar',
-  '/delivery/vanasthalipuram',
-  '/delivery/hastinapuram',
-  '/delivery/nagole',
-  '/delivery/kothapet',
-  '/delivery/uppal',
   '/scanner',
 ];
 
@@ -58,30 +47,47 @@ async function runPrerender() {
   const {
     renderRoute,
     injectSsrIntoHtml,
-    LOCATION_SLUGS,
+    ACTIVE_CATEGORY_IDS,
+    getProductPrerenderEntries,
     generateStaticSitemapXml,
   } = await import(serverEntryUrl);
 
-  const locationRoutes = Array.isArray(LOCATION_SLUGS)
-    ? LOCATION_SLUGS.map((slug) => `/locations/${slug}`)
-    : [];
-
-  const allRoutes = [...ROUTES_TO_PRERENDER, ...locationRoutes];
-
-  for (const routePath of allRoutes) {
+  // 1. Prerender core homepage, info pages & unlisted /scanner
+  for (const routePath of STATIC_ROUTES) {
     const rendered = renderRoute(routePath);
     const fullHtml = injectSsrIntoHtml(templateHtml, rendered);
-
     const outFile =
       routePath === '/'
         ? indexHtmlPath
         : path.join(distDir, routePath.replace(/^\/+/, ''), 'index.html');
-
     fs.mkdirSync(path.dirname(outFile), { recursive: true });
     fs.writeFileSync(outFile, fullHtml, 'utf-8');
   }
-  console.log(`[Prerender] Generated ${allRoutes.length} prerendered HTML routes.`);
+  console.log(`[Prerender] Generated ${STATIC_ROUTES.length} static HTML routes.`);
 
+  // 2. Prerender real category catalog views (/?category=...) served via Vercel query rewrite
+  const catIds = Array.isArray(ACTIVE_CATEGORY_IDS) ? ACTIVE_CATEGORY_IDS : [];
+  for (const catId of catIds) {
+    const rendered = renderRoute(`/?category=${encodeURIComponent(catId)}`);
+    const fullHtml = injectSsrIntoHtml(templateHtml, rendered);
+    const outFile = path.join(distDir, '_categories', catId, 'index.html');
+    fs.mkdirSync(path.dirname(outFile), { recursive: true });
+    fs.writeFileSync(outFile, fullHtml, 'utf-8');
+  }
+  console.log(`[Prerender] Generated ${catIds.length} category view HTML snapshots (${catIds.join(', ')}).`);
+
+  // 3. Fast per-product static SEO HTML pages (/products/[category]/[product-slug]/index.html)
+  const productEntries =
+    typeof getProductPrerenderEntries === 'function' ? getProductPrerenderEntries() : [];
+  for (const entry of productEntries) {
+    const fullHtml = injectSsrIntoHtml(templateHtml, entry);
+    const outFile = path.join(distDir, entry.routePath.replace(/^\/+/, ''), 'index.html');
+    fs.mkdirSync(path.dirname(outFile), { recursive: true });
+    fs.writeFileSync(outFile, fullHtml, 'utf-8');
+  }
+  console.log(`[Prerender] Generated ${productEntries.length} per-product SEO HTML files.`);
+
+  // 4. Generate clean XML sitemap (dist + public)
   if (typeof generateStaticSitemapXml === 'function') {
     const sitemapXml = generateStaticSitemapXml();
     fs.writeFileSync(path.join(distDir, 'sitemap.xml'), sitemapXml, 'utf-8');

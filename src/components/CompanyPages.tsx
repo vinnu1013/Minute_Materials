@@ -27,7 +27,6 @@ import {
 import { Product, StoreSettings, CategoryConfig } from '../types';
 import { DEFAULT_CATEGORIES } from '../data/categories';
 import { CANONICAL_NAP, FAQ_ITEMS, type FaqItem } from '../data/seoContent';
-import { SEO_LANDING_PAGES, type SeoLandingSlug } from '../data/seoLandingPages';
 import {
   WhatsAppBadgeIcon,
   InstagramBadgeIcon,
@@ -53,7 +52,6 @@ export type CompanyPageId =
 interface CompanyPagesProps {
   activePage: Exclude<CompanyPageId, 'home'>;
   onNavigatePage: (page: CompanyPageId) => void;
-  onNavigateLandingPage?: (slug: SeoLandingSlug) => void;
   onSelectCatalogCategory: (category: string, searchQuery?: string, subcategory?: string) => void;
   onOpenBookingMode: (mode: 'cart_delivery' | 'phone_callback' | 'image_upload' | 'whatsapp_order' | 'technician_booking') => void;
   onOpenLocationModal: () => void;
@@ -268,7 +266,6 @@ const COMPARISON_ROWS = [
 export const CompanyPages: React.FC<CompanyPagesProps> = ({
   activePage,
   onNavigatePage,
-  onNavigateLandingPage,
   onSelectCatalogCategory,
   onOpenBookingMode,
   onOpenLocationModal,
@@ -468,20 +465,36 @@ export const CompanyPages: React.FC<CompanyPagesProps> = ({
               frictionless WhatsApp ordering, and zero-advance gate inspection.
             </p>
             <div className="flex flex-wrap gap-2 mt-5">
-              {SEO_LANDING_PAGES.map((lp) => (
+              {[
+                { label: 'Plumbing Materials', category: 'plumbing' },
+                { label: 'Electrical Materials', category: 'electrical' },
+                { label: 'Hardware & Tools', category: 'tools' },
+              ].map((item) => (
                 <a
-                  key={lp.slug}
-                  href={lp.path}
+                  key={item.category}
+                  href={`/?category=${encodeURIComponent(item.category)}`}
                   onClick={(e) => {
                     e.preventDefault();
-                    if (onNavigateLandingPage) onNavigateLandingPage(lp.slug);
-                    else onNavigatePage('categories');
+                    onSelectCatalogCategory(item.category, '', 'all');
                   }}
                   className="text-xs font-bold px-3 py-1.5 rounded-lg bg-white hover:bg-amber-50 border border-amber-200 text-slate-800 hover:text-amber-800 transition"
                 >
-                  {lp.navLabel}
+                  {item.label}
                 </a>
               ))}
+              <a
+                href="/#bulk-orders-hyderabad"
+                onClick={(e) => {
+                  e.preventDefault();
+                  onNavigatePage('home');
+                  setTimeout(() => {
+                    document.getElementById('bulk-orders-hyderabad')?.scrollIntoView({ behavior: 'smooth' });
+                  }, 80);
+                }}
+                className="text-xs font-bold px-3 py-1.5 rounded-lg bg-white hover:bg-amber-50 border border-amber-200 text-slate-800 hover:text-amber-800 transition"
+              >
+                Bulk Orders Hyderabad
+              </a>
             </div>
 
             {/* Key Operational Metrics Strip */}

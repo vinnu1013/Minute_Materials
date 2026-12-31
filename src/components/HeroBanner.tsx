@@ -1,13 +1,8 @@
 import React from 'react';
 import { Sparkles } from 'lucide-react';
 import heroBgImage from '../assets/images/plumbing_electrical_hero_bg_1785771623957.webp';
-import type { SeoLandingSlug } from '../data/seoLandingPages';
 
-interface HeroBannerProps {
-  onNavigateLandingPage?: (slug: SeoLandingSlug) => void;
-}
-
-export const HeroBanner: React.FC<HeroBannerProps> = () => {
+export const HeroBanner: React.FC = () => {
   return (
     <section
       aria-labelledby="hero-heading"

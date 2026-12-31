@@ -1,6 +1,5 @@
-import type { Product } from '../types';
-import { HYDERABAD_LOCATIONS } from '../data/locations';
-import { SEO_LANDING_PAGES } from '../data/seoLandingPages';
+import type { CategoryConfig, Product } from '../types';
+import { DEFAULT_CATEGORIES } from '../data/categories';
 import { CANONICAL_NAP } from '../data/seoContent';
 import { getCanonicalProductPath } from './productSeo';
 import { groupProductsByBaseName } from './productGrouping';
@@ -24,7 +23,8 @@ export interface SitemapUrlEntry {
 
 export function buildSitemapEntries(
   products: Product[],
-  lastmod = new Date().toISOString().split('T')[0]
+  lastmod = new Date().toISOString().split('T')[0],
+  categories: CategoryConfig[] = DEFAULT_CATEGORIES
 ): SitemapUrlEntry[] {
   const baseUrl = CANONICAL_NAP.siteUrl;
   const entries: SitemapUrlEntry[] = [
@@ -46,28 +46,31 @@ export function buildSitemapEntries(
     },
   ];
 
-  // 5 Dedicated Category, Service & Bulk Landing Pages (priority 0.9)
-  for (const page of SEO_LANDING_PAGES) {
+  // Active non-empty catalog category views (uses real category div — no separate pages)
+  const inStock = products.filter((p) => p && p.id && p.stockStatus !== 'out_of_stock');
+  const countByCat = new Map<string, number>();
+  for (const p of inStock) {
+    const cid = String(p.category || '').toLowerCase().trim();
+    if (cid) countByCat.set(cid, (countByCat.get(cid) || 0) + 1);
+  }
+  for (const cat of categories) {
+    const cid = String(cat.id || '').toLowerCase().trim();
+    if (!cid || cid === 'all') continue;
+    if ((countByCat.get(cid) || 0) === 0) continue;
     entries.push({
-      loc: `${baseUrl}${page.path}`,
+      loc: `${baseUrl}/?category=${encodeURIComponent(cid)}`,
       lastmod,
-      changefreq: 'weekly',
+      changefreq: 'daily',
       priority: '0.9',
     });
   }
 
-  // All Tier 1 (17 Express) & Tier 2 (20 Bulk) Hyderabad Location Pages (priority 0.8)
-  for (const loc of HYDERABAD_LOCATIONS) {
-    entries.push({
-      loc: `${baseUrl}/locations/${loc.slug}`,
-      lastmod,
-      changefreq: 'weekly',
-      priority: '0.8',
-    });
-  }
-
-  // Core informational pages (About kept modest to avoid cannibalizing product searches)
-  const infoPages: Array<{ path: string; changefreq: SitemapUrlEntry['changefreq']; priority: string }> = [
+  // Core informational pages
+  const infoPages: Array<{
+    path: string;
+    changefreq: SitemapUrlEntry['changefreq'];
+    priority: string;
+  }> = [
     { path: '/categories', changefreq: 'weekly', priority: '0.8' },
     { path: '/faqs', changefreq: 'weekly', priority: '0.75' },
     { path: '/blog', changefreq: 'weekly', priority: '0.75' },
@@ -85,10 +88,7 @@ export function buildSitemapEntries(
     });
   }
 
-  // Every canonical in-stock Product Page (/products/[category]/[product-slug], priority 0.7)
-  const inStock = products.filter(
-    (p) => p && p.id && p.stockStatus !== 'out_of_stock'
-  );
+  // Every canonical in-stock Product Page (/products/[category]/[product-slug], priority 0.8)
   const groups = groupProductsByBaseName(inStock);
   const seenUrls = new Set<string>();
   for (const grp of groups) {
@@ -99,11 +99,20 @@ export function buildSitemapEntries(
     const loc = `${baseUrl}${getCanonicalProductPath(canonicalProd)}`;
     if (seenUrls.has(loc)) continue;
     seenUrls.add(loc);
+    const rawImg = canonicalProd.image || canonicalProd.images?.[0];
+    const absImg = rawImg
+      ? rawImg.startsWith('http')
+        ? rawImg
+        : `${baseUrl}${rawImg.startsWith('/') ? '' : '/'}${rawImg}`
+      : undefined;
     entries.push({
       loc,
       lastmod,
       changefreq: 'daily',
-      priority: '0.7',
+      priority: '0.8',
+      images: absImg
+        ? [{ loc: absImg, title: `${canonicalProd.name} - Minute Materials Hyderabad` }]
+        : undefined,
     });
   }
 
@@ -112,9 +121,10 @@ export function buildSitemapEntries(
 
 export function buildSitemapXml(
   products: Product[],
-  lastmod = new Date().toISOString().split('T')[0]
+  lastmod = new Date().toISOString().split('T')[0],
+  categories: CategoryConfig[] = DEFAULT_CATEGORIES
 ): string {
-  const entries = buildSitemapEntries(products, lastmod);
+  const entries = buildSitemapEntries(products, lastmod, categories);
   const body = entries
     .map((u) => {
       const imgs = u.images?.length
